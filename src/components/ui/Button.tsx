@@ -12,10 +12,10 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-plum-800 text-ivory-50 shadow-[0_10px_24px_-12px_rgb(57_24_50/0.7)] hover:bg-plum-700 " +
-    "hover:shadow-[0_16px_32px_-14px_rgb(57_24_50/0.75)]",
+    "bg-plum-900 text-ivory-50 shadow-[0_12px_28px_-12px_rgb(36_16_32/0.78),0_0_0_1px_rgb(201_151_74/0.18)] hover:bg-plum-800 " +
+    "hover:shadow-[0_18px_36px_-14px_rgb(36_16_32/0.8),0_0_0_1px_rgb(201_151_74/0.28)]",
   secondary:
-    "bg-white/70 text-plum-800 ring-1 ring-plum-800/15 ring-inset hover:bg-white hover:ring-plum-800/30",
+    "bg-white/75 text-plum-900 ring-1 ring-gold-500/25 ring-inset hover:bg-white hover:ring-gold-500/40",
   ghost: "text-plum-800 hover:bg-plum-800/6",
   light: "bg-ivory-50 text-plum-900 hover:bg-white shadow-[0_10px_30px_-12px_rgb(0_0_0/0.45)]",
   occasion:

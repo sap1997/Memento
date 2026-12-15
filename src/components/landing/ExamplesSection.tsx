@@ -33,16 +33,25 @@ function ExampleCard({ example }: { example: ExampleGift }) {
         <p className="mt-1 text-sm text-ink-muted">
           {REVEAL_STYLES[example.reveal].name} · from {example.sender}
         </p>
-        <Link
-          href={createHref({ occasion: example.occasion, package: example.package })}
-          aria-label={`Create one like this: ${occasion.name}, ${pkg.name}`}
-          className="mt-4 inline-flex items-center gap-1.5 self-start rounded-full text-sm font-bold text-coral-700 underline-offset-4 hover:underline"
-        >
-          Create one like this
-          <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-0.5">
-            →
-          </span>
-        </Link>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link
+            href={`/examples/${example.id}`}
+            aria-label={`See sample: ${occasion.name} for ${example.recipient}`}
+            className="inline-flex items-center rounded-full text-sm font-bold text-plum-800 underline-offset-4 hover:underline"
+          >
+            See sample
+          </Link>
+          <Link
+            href={createHref({ occasion: example.occasion, package: example.package })}
+            aria-label={`Create one like this: ${occasion.name}, ${pkg.name}`}
+            className="inline-flex items-center gap-1.5 rounded-full text-sm font-bold text-coral-700 underline-offset-4 hover:underline"
+          >
+            Create one like this
+            <span aria-hidden="true" className="transition-transform duration-300 group-hover:translate-x-0.5">
+              →
+            </span>
+          </Link>
+        </div>
       </div>
     </article>
   );

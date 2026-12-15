@@ -12,11 +12,11 @@ export function OccasionsSection() {
         <SectionHeading
           id="occasions-title"
           eyebrow="Occasions"
-          title="A surprise for every feeling"
-          description="Every moment gets its own colours, words and reveal — so an apology never looks like a birthday."
+          title="A surprise for every season"
+          description="Christmas and New Year join birthdays, anniversaries and every feeling — each with its own palette, words and reveal."
         />
 
-        <ul className="reveal mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+        <ul className="reveal mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {OCCASION_LIST.map((occasion) => (
             <li key={occasion.id}>
               <Link

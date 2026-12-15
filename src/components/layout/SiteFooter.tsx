@@ -12,6 +12,18 @@ const COLUMNS = [
       { href: "/#how-it-works", label: "How it works" },
       { href: "/#examples", label: "Explore designs" },
       { href: "/#pricing", label: "Pricing" },
+      { href: "/blog", label: "Blog" },
+    ],
+  },
+  {
+    title: "Surprises",
+    links: [
+      { href: "/christmas-surprise", label: "Christmas surprise" },
+      { href: "/new-year-surprise", label: "New Year surprise" },
+      { href: "/birthday-surprise", label: "Birthday surprise" },
+      { href: "/anniversary-surprise", label: "Anniversary surprise" },
+      { href: "/love-letter", label: "Love letter" },
+      { href: "/personalised-digital-gifts", label: "All digital gifts" },
     ],
   },
   {
@@ -19,11 +31,6 @@ const COLUMNS = [
     links: [
       { href: "/about", label: "About Wishora" },
       { href: `mailto:${siteConfig.contactEmail}`, label: "Contact" },
-    ],
-  },
-  {
-    title: "Legal",
-    links: [
       { href: "/legal/privacy", label: "Privacy" },
       { href: "/legal/terms", label: "Terms" },
       { href: "/legal/refunds", label: "Refund policy" },

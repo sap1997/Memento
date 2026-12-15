@@ -9,6 +9,15 @@ const PAGES = [
   "/legal/privacy",
   "/legal/terms",
   "/legal/refunds",
+  "/recover",
+  "/examples/riya-birthday",
+  "/examples/zoya-proposal",
+  "/g/notarealgiftid1",
+  "/blog",
+  "/birthday-surprise",
+  "/love-letter",
+  "/personalised-digital-gifts",
+  "/blog/unique-birthday-surprise-ideas-for-girlfriend",
 ];
 
 for (const path of PAGES) {

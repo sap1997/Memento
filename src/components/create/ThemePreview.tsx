@@ -4,7 +4,7 @@ import { Envelope } from "@/components/objects/Envelope";
 import { GiftBox } from "@/components/objects/GiftBox";
 import { cn } from "@/lib/cn";
 import { formatPaise } from "@/lib/format";
-import type { Occasion } from "@/lib/occasions";
+import type { Occasion, RevealStyle } from "@/lib/occasions";
 import type { GiftPackage } from "@/lib/packages";
 import { themeStyle } from "@/lib/theme";
 
@@ -12,24 +12,32 @@ interface ThemePreviewProps {
   occasion: Occasion | null;
   pkg: GiftPackage | null;
   className?: string;
+  /** Live personalisation from the builder, when available. */
+  recipientName?: string;
+  message?: string;
+  revealStyle?: RevealStyle | null;
 }
 
-/** Splits the headline template so the recipient slot can render as a placeholder. */
-function HeadlineWithPlaceholder({ template }: { template: string }) {
+/** Splits the headline template so the recipient slot can render the name or a placeholder. */
+function HeadlineWithPlaceholder({ template, name }: { template: string; name?: string }) {
   const [before = "", after = ""] = template.split("{recipient}");
   return (
     <>
       {before}
-      <span className="font-wonk italic underline decoration-(--occ-accent)/40 decoration-dashed decoration-2 underline-offset-[0.18em]">
-        their name
-      </span>
+      {name ? (
+        <span className="font-wonk italic">{name}</span>
+      ) : (
+        <span className="font-wonk italic underline decoration-(--occ-accent)/40 decoration-dashed decoration-2 underline-offset-[0.18em]">
+          their name
+        </span>
+      )}
       {after}
     </>
   );
 }
 
 /** A themed postcard showing how the chosen occasion will look and feel. */
-export function ThemePreview({ occasion, pkg, className }: ThemePreviewProps) {
+export function ThemePreview({ occasion, pkg, className, recipientName, message, revealStyle }: ThemePreviewProps) {
   if (!occasion) {
     return (
       <div
@@ -60,15 +68,15 @@ export function ThemePreview({ occasion, pkg, className }: ThemePreviewProps) {
           {occasion.kicker}
         </p>
         <p className="relative mt-[3cqw] font-display font-soft text-[8.4cqw] leading-[1.06] tracking-[-0.02em] text-(--occ-ink)">
-          <HeadlineWithPlaceholder template={occasion.headline} />
+          <HeadlineWithPlaceholder template={occasion.headline} name={recipientName?.trim() || undefined} />
         </p>
-        <p className="relative mt-[4cqw] line-clamp-3 text-[3.9cqw] leading-[1.55] text-(--occ-muted)">
-          {occasion.defaultMessage}
+        <p className="relative mt-[4cqw] line-clamp-3 text-[3.9cqw] leading-[1.55] whitespace-pre-line text-(--occ-muted)">
+          {message?.trim() || occasion.defaultMessage}
         </p>
 
         <div className="relative mt-auto flex items-end justify-between gap-[4cqw]">
           <div className="w-[52%] [--float-rotate:-2deg]">
-            {occasion.defaultReveal === "gift" ? (
+            {(revealStyle ?? occasion.defaultReveal) === "gift" ? (
               <GiftBox className="w-full motion-safe:animate-float" />
             ) : (
               <Envelope className="w-full motion-safe:animate-float" />

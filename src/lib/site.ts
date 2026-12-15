@@ -1,8 +1,8 @@
 export const siteConfig = {
   name: "Wishora",
-  tagline: "Make Every Feeling a Celebration.",
+  tagline: "Royal Surprises for Every Season.",
   description:
-    "Create personalised digital surprises for birthdays, anniversaries and every feeling in between. No app or login needed to open.",
+    "Create personalised digital surprises for birthdays, Christmas, New Year, anniversaries and every feeling in between. No app or login needed to open.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
   contactEmail: "hello@wishora.in",
   // Update these to the official handles before launch.
@@ -18,4 +18,5 @@ export const NAV_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#examples", label: "Explore designs" },
   { href: "/#pricing", label: "Pricing" },
+  { href: "/blog", label: "Blog" },
 ] as const;

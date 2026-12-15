@@ -1,81 +1,154 @@
-import { CalendarClock, Check, Eye, Images, PenLine } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Check, FlaskConical, Lock, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
 import { OccasionIcon } from "@/components/icons/OccasionIcon";
+import type { BuilderState } from "@/lib/builder";
+import type { CreateStep } from "@/lib/create-flow";
 import { formatPaise } from "@/lib/format";
+import { allowsSinceDate } from "@/lib/gift-schema";
+import { getMusicTrack } from "@/lib/music";
 import { REVEAL_STYLES, type Occasion } from "@/lib/occasions";
 import { allFeatures, type GiftPackage } from "@/lib/packages";
-import { ThemePreview } from "./ThemePreview";
+import { localInputToIso } from "@/lib/unlock";
+
+export type PaymentMode = "payu" | "payu-test" | "razorpay" | "razorpay-test" | "local" | "unavailable";
 
 interface ReviewPanelProps {
   occasion: Occasion;
   pkg: GiftPackage;
-  onChangeOccasion: () => void;
-  onChangePackage: () => void;
+  state: BuilderState;
+  photoCount: number;
+  paymentMode: PaymentMode;
+  onEdit: (step: CreateStep) => void;
+  /** Payment status message (errors, cancellations). */
+  notice?: { tone: "error" | "info"; text: string } | null;
 }
 
-function upcomingSteps(pkg: GiftPackage): Array<{ icon: LucideIcon; label: string }> {
-  const steps: Array<{ icon: LucideIcon; label: string }> = [
-    { icon: PenLine, label: "Add their name, your name and your message" },
-  ];
-  if (pkg.limits.maxPhotos > 0) {
-    steps.push({
-      icon: Images,
-      label: pkg.limits.maxPhotos === 1 ? "Add a photo for the Polaroid" : `Add up to ${pkg.limits.maxPhotos} photos`,
-    });
-  }
-  if (pkg.limits.scheduledUnlock) steps.push({ icon: CalendarClock, label: "Choose when it unlocks" });
-  steps.push({ icon: Eye, label: "Preview the full experience, then pay and share" });
-  return steps;
+function Row({
+  label,
+  children,
+  editLabel,
+  onEdit,
+  icon,
+}: {
+  label: string;
+  children: ReactNode;
+  editLabel: string;
+  onEdit: () => void;
+  icon?: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-4 p-5">
+      {icon}
+      <div className="min-w-0 flex-1">
+        <dt className="text-xs font-bold tracking-[0.12em] text-ink-muted uppercase">{label}</dt>
+        <dd className="mt-0.5 text-plum-900">{children}</dd>
+      </div>
+      <button
+        type="button"
+        onClick={onEdit}
+        className="shrink-0 rounded-full px-3 py-1.5 text-sm font-bold text-coral-700 hover:bg-blush-50"
+      >
+        Change<span className="sr-only"> {editLabel}</span>
+      </button>
+    </div>
+  );
 }
 
-export function ReviewPanel({ occasion, pkg, onChangeOccasion, onChangePackage }: ReviewPanelProps) {
+const fmtDate = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export function ReviewPanel({ occasion, pkg, state, photoCount, paymentMode, onEdit, notice }: ReviewPanelProps) {
+  const style = state.revealStyle ?? occasion.defaultReveal;
+  const unlockIso = pkg.limits.scheduledUnlock && state.scheduleMode === "later" ? localInputToIso(state.unlockAt) : null;
+  const showSince = allowsSinceDate(occasion.id, pkg.id) && state.sinceDate;
+
   return (
     <div className="space-y-5">
-      <ThemePreview occasion={occasion} pkg={pkg} className="mx-auto w-full max-w-sm pb-3 lg:hidden" />
+      {paymentMode === "local" || paymentMode === "razorpay-test" || paymentMode === "payu-test" ? (
+        <div role="note" className="flex gap-3 rounded-card bg-gold-200/70 p-4 text-sm text-plum-900 ring-1 ring-gold-400/50">
+          <FlaskConical className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <p>
+            <span className="font-bold">Test mode.</span>{" "}
+            {paymentMode === "local"
+              ? "A live gateway isn't connected, so checkout is simulated. No real money is charged."
+              : paymentMode === "payu-test"
+                ? "PayU is in test mode. Use PayU test cards / UPI — no real money is charged."
+                : "Razorpay is in test mode. Use Razorpay's test cards or UPI IDs — no real money is charged."}
+          </p>
+        </div>
+      ) : null}
+      {paymentMode === "unavailable" ? (
+        <div role="alert" className="rounded-card bg-blush-100 p-4 text-sm font-bold text-coral-700">
+          Payments are temporarily unavailable. Your surprise is saved — please try again a little later.
+        </div>
+      ) : null}
 
-      <div>
-        <dl className="divide-y divide-line rounded-panel bg-white ring-1 ring-line">
-          <div className="flex items-center gap-4 p-5">
+      <dl className="divide-y divide-line rounded-panel bg-white ring-1 ring-line">
+        <Row
+          label="Occasion"
+          editLabel="occasion"
+          onEdit={() => onEdit("occasion")}
+          icon={
             <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blush-100 text-coral-700 [--icon-fill:transparent]">
               <OccasionIcon occasion={occasion.id} className="size-6" />
             </span>
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs font-bold tracking-[0.12em] text-ink-muted uppercase">Occasion</dt>
-              <dd className="font-display text-xl text-plum-900">{occasion.name}</dd>
-            </div>
-            <button
-              type="button"
-              onClick={onChangeOccasion}
-              className="rounded-full px-3 py-1.5 text-sm font-bold text-coral-700 hover:bg-blush-50"
-            >
-              Change<span className="sr-only"> occasion</span>
-            </button>
-          </div>
-          <div className="flex items-center gap-4 p-5">
+          }
+        >
+          <span className="font-display text-xl">{occasion.name}</span>
+        </Row>
+        <Row
+          label="Package"
+          editLabel="package"
+          onEdit={() => onEdit("package")}
+          icon={
             <span className="grid h-11 min-w-11 shrink-0 place-items-center rounded-2xl bg-plum-50 px-2 font-display text-[0.9375rem] text-plum-800">
               {formatPaise(pkg.pricePaise)}
             </span>
-            <div className="min-w-0 flex-1">
-              <dt className="text-xs font-bold tracking-[0.12em] text-ink-muted uppercase">Package</dt>
-              <dd className="font-display text-xl text-plum-900">{pkg.name}</dd>
-            </div>
-            <button
-              type="button"
-              onClick={onChangePackage}
-              className="rounded-full px-3 py-1.5 text-sm font-bold text-coral-700 hover:bg-blush-50"
-            >
-              Change<span className="sr-only"> package</span>
-            </button>
-          </div>
-          <div className="p-5">
-            <dt className="text-xs font-bold tracking-[0.12em] text-ink-muted uppercase">Suggested reveal</dt>
-            <dd className="mt-1">
-              <span className="font-display text-xl text-plum-900">{REVEAL_STYLES[occasion.defaultReveal].name}</span>
-              <span className="mt-1 block text-sm text-ink-muted">{REVEAL_STYLES[occasion.defaultReveal].description}</span>
-            </dd>
-          </div>
-        </dl>
-      </div>
+          }
+        >
+          <span className="font-display text-xl">{pkg.name}</span>
+        </Row>
+        <Row label="Reveal" editLabel="reveal" onEdit={() => onEdit("style")}>
+          <span className="font-display text-lg">{REVEAL_STYLES[style].name}</span>
+        </Row>
+        <Row label="For / From" editLabel="names and message" onEdit={() => onEdit("details")}>
+          <span className="font-bold">{state.recipientName}</span>
+          <span className="text-ink-muted"> from </span>
+          <span className="font-bold">{state.senderName}</span>
+          <span className="mt-1.5 line-clamp-3 block text-sm whitespace-pre-line text-ink-muted">{state.message}</span>
+          {style === "letter" && state.finalQuestion.trim() ? (
+            <span className="mt-1.5 block text-sm text-ink-muted">
+              Final question: <span className="text-plum-900">{state.finalQuestion}</span>
+            </span>
+          ) : null}
+          {showSince ? (
+            <span className="mt-1.5 block text-sm text-ink-muted">
+              {occasion.sinceLabel ?? "Together since"} {fmtDate.format(new Date(`${state.sinceDate}T00:00:00Z`))}
+            </span>
+          ) : null}
+        </Row>
+        {pkg.limits.maxPhotos > 0 ? (
+          <Row label="Photos" editLabel="photos" onEdit={() => onEdit("photos")}>
+            {photoCount === 0 ? "No photos added" : `${photoCount} of ${pkg.limits.maxPhotos} added`}
+          </Row>
+        ) : null}
+        {pkg.limits.ambientMusic ? (
+          <Row label="Music" editLabel="music" onEdit={() => onEdit("music")}>
+            {state.musicTrackId
+              ? getMusicTrack(state.musicTrackId).title
+              : pkg.limits.customMusic
+                ? "Custom song or none"
+                : "No music"}
+          </Row>
+        ) : null}
+        {pkg.limits.scheduledUnlock ? (
+          <Row label="Unlocks" editLabel="unlock time" onEdit={() => onEdit("schedule")}>
+            {unlockIso
+              ? new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short" }).format(new Date(unlockIso))
+              : "As soon as they open the link"}
+          </Row>
+        ) : null}
+      </dl>
 
       <div className="grid items-start gap-5 xl:grid-cols-2">
         <div className="rounded-panel bg-white p-5 ring-1 ring-line sm:p-6">
@@ -91,25 +164,40 @@ export function ReviewPanel({ occasion, pkg, onChangeOccasion, onChangePackage }
         </div>
 
         <div className="rounded-panel bg-plum-900 p-6 text-ivory-50 sm:p-7">
-          <h2 className="text-xl">What happens next</h2>
-          <p className="mt-1.5 text-sm text-plum-200">
-            You&rsquo;ll personalise everything and see the exact experience before paying.
+          <p className="text-sm text-plum-200">Total · one-time payment</p>
+          <p className="mt-1 font-display text-4xl">{formatPaise(pkg.pricePaise)}</p>
+          <ul className="mt-5 space-y-3 text-[0.9375rem]">
+            <li className="flex gap-3">
+              <ShieldCheck className="mt-0.5 size-5 shrink-0 text-coral-300" aria-hidden="true" />
+              Secure checkout — UPI, cards and netbanking
+            </li>
+            <li className="flex gap-3">
+              <Lock className="mt-0.5 size-5 shrink-0 text-coral-300" aria-hidden="true" />
+              Your link is private and is created only after payment is confirmed
+            </li>
+          </ul>
+          <p className="mt-5 text-xs text-plum-200">
+            By paying you agree to our{" "}
+            <Link href="/legal/terms" className="underline underline-offset-2 hover:text-white">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/legal/refunds" className="underline underline-offset-2 hover:text-white">
+              Refund policy
+            </Link>
+            .
           </p>
-          <ol className="mt-5 space-y-3.5">
-            {upcomingSteps(pkg).map(({ icon: Icon, label }, index) => (
-              <li key={label} className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/8 text-coral-300">
-                  <Icon className="size-4.5" strokeWidth={1.9} aria-hidden="true" />
-                </span>
-                <span className="text-[0.9375rem]">
-                  <span className="sr-only">Step {index + 1}: </span>
-                  {label}
-                </span>
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
+
+      {notice ? (
+        <p
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={notice.tone === "error" ? "rounded-card bg-blush-100 p-4 text-sm font-bold text-coral-700" : "rounded-card bg-plum-50 p-4 text-sm text-plum-900"}
+        >
+          {notice.text}
+        </p>
+      ) : null}
     </div>
   );
 }

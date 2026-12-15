@@ -7,6 +7,10 @@ export interface PackageLimits {
   daysTogetherCounter: boolean;
   scheduledUnlock: boolean;
   finaleAnimation: boolean;
+  /** Curated ambient soundtrack picker. */
+  ambientMusic: boolean;
+  /** Sender-uploaded custom audio (replaces curated when set). */
+  customMusic: boolean;
 }
 
 export interface GiftPackage {
@@ -40,7 +44,14 @@ export const PACKAGES: Record<PackageId, GiftPackage> = {
       "Private shareable link",
     ],
     recommended: false,
-    limits: { maxPhotos: 0, daysTogetherCounter: false, scheduledUnlock: false, finaleAnimation: false },
+    limits: {
+      maxPhotos: 0,
+      daysTogetherCounter: false,
+      scheduledUnlock: false,
+      finaleAnimation: false,
+      ambientMusic: false,
+      customMusic: false,
+    },
   },
   premium: {
     id: "premium",
@@ -50,12 +61,20 @@ export const PACKAGES: Record<PackageId, GiftPackage> = {
     features: [
       "Together-for-N-days counter",
       "One photo in a Polaroid frame",
+      "Ambient music for the reveal",
       "Additional animations",
       "Enhanced reveal experience",
     ],
     includesTier: "mini",
     recommended: true,
-    limits: { maxPhotos: 1, daysTogetherCounter: true, scheduledUnlock: false, finaleAnimation: false },
+    limits: {
+      maxPhotos: 1,
+      daysTogetherCounter: true,
+      scheduledUnlock: false,
+      finaleAnimation: false,
+      ambientMusic: true,
+      customMusic: false,
+    },
   },
   ultimate: {
     id: "ultimate",
@@ -65,12 +84,20 @@ export const PACKAGES: Record<PackageId, GiftPackage> = {
     features: [
       "Photo gallery with up to five images",
       "Scheduled unlock at a date and time",
+      "Custom song upload",
       "Special finale animation",
       "More elaborate reveal sequence",
     ],
     includesTier: "premium",
     recommended: false,
-    limits: { maxPhotos: 5, daysTogetherCounter: true, scheduledUnlock: true, finaleAnimation: true },
+    limits: {
+      maxPhotos: 5,
+      daysTogetherCounter: true,
+      scheduledUnlock: true,
+      finaleAnimation: true,
+      ambientMusic: true,
+      customMusic: true,
+    },
   },
 };
 

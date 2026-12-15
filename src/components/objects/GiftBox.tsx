@@ -3,9 +3,15 @@ import { cn } from "@/lib/cn";
 
 interface GiftBoxProps {
   className?: string;
-  /** "closed" sits still; "lifting" shows the lid raised with light escaping. */
-  state?: "closed" | "lifting";
+  /** "closed" sits still; "lifting" shows the lid raised with light escaping; "open" throws the lid off. */
+  state?: "closed" | "lifting" | "open";
 }
+
+const LID_TRANSFORMS = {
+  closed: undefined,
+  lifting: "translate(4px, -34px) rotate(-7deg)",
+  open: "translate(-46px, -150px) rotate(-32deg)",
+} as const;
 
 const shade = (pct: number) => `color-mix(in oklab, var(--occ-box) ${pct}%, #1c0a18)`;
 const tint = (pct: number) => `color-mix(in oklab, var(--occ-box) ${pct}%, #ffffff)`;
@@ -13,7 +19,7 @@ const ribbonShade = (pct: number) => `color-mix(in oklab, var(--occ-ribbon) ${pc
 
 /**
  * Tactile gift box drawn in SVG and coloured from the --occ-box / --occ-ribbon
- * theme variables. The lid is its own group so Phase 3 can animate it open.
+ * theme variables. The lid is its own group so it can animate open.
  */
 export function GiftBox({ className, state = "closed" }: GiftBoxProps) {
   const uid = useSvgId();
@@ -25,7 +31,7 @@ export function GiftBox({ className, state = "closed" }: GiftBoxProps) {
     shadow: `gb-shadow-${uid}`,
     light: `gb-light-${uid}`,
   };
-  const lifting = state === "lifting";
+  const lifting = state !== "closed";
 
   return (
     <svg viewBox="0 0 240 240" className={cn("overflow-visible", className)} aria-hidden="true" focusable="false">
@@ -62,7 +68,13 @@ export function GiftBox({ className, state = "closed" }: GiftBoxProps) {
 
       <ellipse cx="120" cy="216" rx="92" ry="12" fill={`url(#${ids.shadow})`} />
 
-      {lifting ? <path d="M48 104 L20 20 L220 20 L192 104 Z" fill={`url(#${ids.light})`} opacity="0.8" /> : null}
+      {lifting ? (
+        <path
+          d={state === "open" ? "M48 108 L-10 -40 L250 -40 L192 108 Z" : "M48 104 L20 20 L220 20 L192 104 Z"}
+          fill={`url(#${ids.light})`}
+          opacity={state === "open" ? 1 : 0.8}
+        />
+      ) : null}
 
       {/* Body */}
       <rect x="44" y="106" width="152" height="104" rx="10" fill={`url(#${ids.body})`} />
@@ -74,9 +86,10 @@ export function GiftBox({ className, state = "closed" }: GiftBoxProps) {
       <g
         data-part="lid"
         style={{
-          transform: lifting ? "translate(4px, -34px) rotate(-7deg)" : undefined,
+          transform: LID_TRANSFORMS[state],
+          opacity: state === "open" ? 0 : 1,
           transformOrigin: "120px 96px",
-          transition: "transform 900ms var(--ease-spring)",
+          transition: "transform 900ms var(--ease-spring), opacity 500ms ease 400ms",
         }}
       >
         <rect x="34" y="80" width="172" height="34" rx="9" fill={`url(#${ids.lid})`} />

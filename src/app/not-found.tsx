@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Envelope } from "@/components/objects/Envelope";
 import { ButtonArrow, ButtonLink } from "@/components/ui/Button";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (
@@ -12,10 +19,26 @@ export default function NotFound() {
         <p className="mt-3 text-ink-muted">
           The link may be mistyped, or the surprise may have expired. Let&rsquo;s get you somewhere lovely.
         </p>
-        <ButtonLink href="/" className="mt-8">
-          Back to Wishora
-          <ButtonArrow />
-        </ButtonLink>
+        <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+          <ButtonLink href="/">
+            Back to Wishora
+            <ButtonArrow />
+          </ButtonLink>
+          <ButtonLink href="/birthday-surprise" variant="secondary">
+            Birthday surprises
+          </ButtonLink>
+        </div>
+        <p className="mt-6 text-sm text-ink-muted">
+          Or browse the{" "}
+          <Link href="/blog" className="font-bold text-coral-700 underline underline-offset-4">
+            blog
+          </Link>{" "}
+          and{" "}
+          <Link href="/personalised-digital-gifts" className="font-bold text-coral-700 underline underline-offset-4">
+            digital gifts
+          </Link>
+          .
+        </p>
       </div>
     </main>
   );

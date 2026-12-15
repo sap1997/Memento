@@ -14,7 +14,7 @@ const love = OCCASIONS["i-love-you"];
 function BirthdayDesktopScene() {
   return (
     <div style={themeStyle(birthday.theme)} className="occasion-surface relative aspect-[16/10] overflow-hidden">
-      <AmbientParticles effect={birthday.effect} count={18} seed={11} />
+      <AmbientParticles effect={birthday.effect} count={10} seed={11} />
       <div
         aria-hidden="true"
         className="absolute top-[14%] right-[14%] size-[44cqw] rounded-full bg-[radial-gradient(circle,var(--occ-glow),transparent_65%)] opacity-60 motion-safe:animate-glow"
@@ -48,7 +48,7 @@ function BirthdayDesktopScene() {
 function LoveLetterPhoneScene() {
   return (
     <div style={themeStyle(love.theme)} className="occasion-surface relative aspect-[9/19.5] overflow-hidden">
-      <AmbientParticles effect={love.effect} count={12} seed={5} />
+      <AmbientParticles effect={love.effect} count={8} seed={5} />
       <div className="relative flex h-full flex-col items-center px-[8cqw] pt-[16cqw] pb-[8cqw] text-center">
         <p className="text-[4.2cqw] font-bold tracking-[0.12em] text-(--occ-accent) uppercase">A letter for you</p>
         <p className="mt-[2cqw] font-display font-soft text-[11cqw] leading-none tracking-[-0.02em] text-(--occ-ink) italic">

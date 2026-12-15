@@ -1,7 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-
-const PORT = Number(process.env.E2E_PORT ?? 3100);
-const baseURL = `http://localhost:${PORT}`;
+import { E2E_BASE_URL as baseURL, E2E_ENV, E2E_PORT as PORT } from "./tests/e2e/env";
 
 const mobile = (width: number, height: number) => ({
   ...devices["Pixel 7"],
@@ -15,6 +13,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
+  timeout: 60_000,
   use: {
     baseURL,
     trace: "retain-on-failure",
@@ -29,9 +28,10 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build && npm run start -- --port ${PORT}`,
+    command: `node -e "require('fs').rmSync('.data/e2e',{recursive:true,force:true})" && npm run build && npm run start -- --port ${PORT}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,
+    env: E2E_ENV,
   },
 });

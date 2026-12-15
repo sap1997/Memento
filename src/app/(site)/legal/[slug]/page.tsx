@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProsePage } from "@/components/layout/ProsePage";
 import { LEGAL_DOCUMENTS, LEGAL_SLUGS, type LegalSlug } from "@/content/legal";
+import { buildPageMetadata } from "@/lib/seo";
 
 interface LegalPageProps {
   params: Promise<{ slug: string }>;
@@ -21,7 +22,11 @@ export async function generateMetadata({ params }: LegalPageProps): Promise<Meta
   const { slug } = await params;
   if (!isLegalSlug(slug)) return {};
   const doc = LEGAL_DOCUMENTS[slug];
-  return { title: doc.title, description: doc.summary };
+  return buildPageMetadata({
+    title: doc.title,
+    description: doc.summary,
+    path: `/legal/${slug}`,
+  });
 }
 
 export default async function LegalPage({ params }: LegalPageProps) {

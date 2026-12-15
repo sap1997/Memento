@@ -1,7 +1,17 @@
 import { isOccasionId, type OccasionId } from "./occasions";
-import { isPackageId, type PackageId } from "./packages";
+import { PACKAGES, isPackageId, type PackageId } from "./packages";
 
-export const CREATE_STEPS = ["occasion", "package", "review"] as const;
+export const CREATE_STEPS = [
+  "occasion",
+  "package",
+  "style",
+  "details",
+  "photos",
+  "music",
+  "schedule",
+  "preview",
+  "review",
+] as const;
 export type CreateStep = (typeof CREATE_STEPS)[number];
 
 export interface CreateSelection {
@@ -25,12 +35,24 @@ export function parseCreateParams(params: Record<string, SearchParamValue>): Cre
   };
 }
 
+/** The steps that apply to a package. Photos, music and scheduling appear only when included. */
+export function stepsFor(pkg: PackageId | null | undefined): CreateStep[] {
+  if (pkg === undefined) return [...CREATE_STEPS];
+  return CREATE_STEPS.filter((step) => {
+    if (step === "photos") return pkg !== null && PACKAGES[pkg].limits.maxPhotos > 0;
+    if (step === "music") return pkg !== null && PACKAGES[pkg].limits.ambientMusic;
+    if (step === "schedule") return pkg !== null && PACKAGES[pkg].limits.scheduledUnlock;
+    return true;
+  });
+}
+
 /** The first step the sender still needs to complete. */
 export function initialStep(selection: CreateSelection): CreateStep {
   if (!selection.occasion) return "occasion";
   return "package";
 }
 
+/** Whether the selection allows leaving a step. Later steps are validated by the builder form. */
 export function canAdvance(step: CreateStep, selection: CreateSelection): boolean {
   switch (step) {
     case "occasion":
@@ -39,17 +61,26 @@ export function canAdvance(step: CreateStep, selection: CreateSelection): boolea
       return selection.occasion !== null && selection.package !== null;
     case "review":
       return false;
+    default:
+      return selection.occasion !== null && selection.package !== null;
   }
 }
 
-export function nextStep(step: CreateStep): CreateStep {
-  const index = CREATE_STEPS.indexOf(step);
-  return CREATE_STEPS[Math.min(index + 1, CREATE_STEPS.length - 1)] ?? step;
+function move(step: CreateStep, pkg: PackageId | null | undefined, delta: 1 | -1): CreateStep {
+  const steps = stepsFor(pkg);
+  let index = CREATE_STEPS.indexOf(step);
+  do {
+    index += delta;
+  } while (index >= 0 && index < CREATE_STEPS.length && !steps.includes(CREATE_STEPS[index]!));
+  return CREATE_STEPS[index] ?? step;
 }
 
-export function previousStep(step: CreateStep): CreateStep {
-  const index = CREATE_STEPS.indexOf(step);
-  return CREATE_STEPS[Math.max(index - 1, 0)] ?? step;
+export function nextStep(step: CreateStep, pkg?: PackageId | null): CreateStep {
+  return move(step, pkg, 1);
+}
+
+export function previousStep(step: CreateStep, pkg?: PackageId | null): CreateStep {
+  return move(step, pkg, -1);
 }
 
 export function createHref(selection: Partial<CreateSelection> = {}): string {

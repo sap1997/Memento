@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 interface CakeProps {
   className?: string;
   candles?: number;
-  /** Indices of candles that are blown out (Phase 3 makes these interactive). */
+  /** Indices of candles that are blown out. */
   extinguished?: readonly number[];
 }
 

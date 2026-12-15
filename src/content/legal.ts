@@ -1,3 +1,5 @@
+import { MEDIA_LIMITS, RETENTION } from "@/lib/retention";
+
 export const LEGAL_SLUGS = ["privacy", "terms", "refunds"] as const;
 export type LegalSlug = (typeof LEGAL_SLUGS)[number];
 
@@ -21,21 +23,25 @@ export const LEGAL_DOCUMENTS: Record<LegalSlug, LegalDocument> = {
       {
         heading: "What we collect",
         body: [
-          "To create a surprise we store the names, message, dates and photos you provide, along with payment status from our payment processor. We do not store your card or UPI details.",
-          "Recipients can open a surprise without creating an account. We record basic, non-identifying view counts.",
+          "To create a surprise we store the names, message, dates and photos you provide, along with payment status from our payment processor (Razorpay). We do not store your card or UPI details. We keep the payment ID; we don't store your email or phone number. If you recover a lost link, we check the details you enter against Razorpay's record of the payment at that moment.",
+          "Recipients can open a surprise without creating an account. We count views without storing IP addresses: each visit is reduced to a keyed, one-way hash that changes daily, so a person is counted at most once a day.",
+          "We record a small set of product events (such as “checkout started” or “link shared”) without names, messages or contact details.",
         ],
       },
       {
         heading: "How surprises stay private",
         body: [
-          "Each surprise has an unguessable private link. Surprises are never listed publicly and are excluded from search engines.",
-          "Photos are stored privately and served through short-lived signed links. Location and camera metadata is removed from images.",
+          "Each surprise has an unguessable private link. Surprises are never listed publicly and are excluded from search engines, and link previews never show names or messages.",
+          "Nothing is visible until payment is confirmed by our server with Razorpay. A scheduled surprise shows only a countdown until it unlocks.",
+          `Photos are stored privately and served only through signed links that expire within ${MEDIA_LIMITS.readUrlTtlSeconds / 3600} hour. Every photo is re-encoded on upload, which removes location, camera and other metadata.`,
         ],
       },
       {
         heading: "Retention",
         body: [
-          "Unpaid drafts are deleted automatically. Paid surprises expire after a published retention period, after which their content and photos are deleted.",
+          `Unpaid drafts and their photos are deleted after ${RETENTION.draftHours} hours. Incomplete uploads are deleted after ${RETENTION.uploadTmpHours} hours.`,
+          `Paid surprises stay available for ${RETENTION.paidDays} days after payment, or after the unlock time for scheduled surprises. After that, names, messages and photos are permanently deleted; only the payment record needed for accounting is kept.`,
+          "You can delete a surprise at any time from its page in the browser you created it with. Deletion removes its content and photos immediately.",
         ],
       },
       {

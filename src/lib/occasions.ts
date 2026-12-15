@@ -9,6 +9,8 @@ export const OCCASION_IDS = [
   "missing-you",
   "congratulations",
   "just-because",
+  "christmas",
+  "new-year",
 ] as const;
 
 export type OccasionId = (typeof OCCASION_IDS)[number];
@@ -25,7 +27,9 @@ export type AmbientEffect =
   | "stars"
   | "fireflies"
   | "streamers"
-  | "sparkles";
+  | "sparkles"
+  | "snow"
+  | "champagne";
 
 export interface OccasionTheme {
   scheme: "light" | "dark";
@@ -376,6 +380,68 @@ export const OCCASIONS: Record<OccasionId, Occasion> = {
       box: "#8a4fbf",
       ribbon: "#ffc2a6",
       paper: "#fffaf6",
+    },
+  },
+  christmas: {
+    id: "christmas",
+    name: "Christmas",
+    blurb: "A royal winter surprise",
+    kicker: "Under the lights, just for you",
+    headline: "Merry Christmas, {recipient}",
+    defaultMessage:
+      "This season is warmer because you're in it. May your days feel quiet and golden, your evenings full of soft light, and your heart as full as mine feels writing this.",
+    finalQuestion: "Shall we make next Christmas even sweeter?",
+    yesLabel: "Yes, together",
+    noLabel: "Ask again later",
+    defaultReveal: "gift",
+    effect: "snow",
+    asksSinceDate: false,
+    theme: {
+      scheme: "dark",
+      bg: "#0c1a14",
+      bgEnd: "#1a2f24",
+      surface: "#15261d",
+      ink: "#f6f0e4",
+      muted: "#c5d4c8",
+      accent: "#d4a84b",
+      accentInk: "#1a1408",
+      soft: "#243d30",
+      glow: "#e8c878",
+      box: "#8b1e2d",
+      ribbon: "#d4a84b",
+      paper: "#f7f1e4",
+      paperInk: "#1a241c",
+    },
+  },
+  "new-year": {
+    id: "new-year",
+    name: "New Year",
+    blurb: "Midnight gold, new beginnings",
+    kicker: "Before the year turns",
+    headline: "Happy New Year, {recipient}",
+    defaultMessage:
+      "Here's to every quiet hope we carry into midnight — and to walking into the next year with you beside me. May it be kind, brave, and full of the moments we choose on purpose.",
+    finalQuestion: "Ready to step into this year together?",
+    yesLabel: "Let's begin",
+    noLabel: "One more wish",
+    defaultReveal: "gift",
+    effect: "champagne",
+    asksSinceDate: false,
+    theme: {
+      scheme: "dark",
+      bg: "#080c18",
+      bgEnd: "#15122a",
+      surface: "#12182a",
+      ink: "#f6f0e4",
+      muted: "#c8c2d6",
+      accent: "#e2c27a",
+      accentInk: "#1a1408",
+      soft: "#1e2438",
+      glow: "#f0d89a",
+      box: "#1e3a5f",
+      ribbon: "#e2c27a",
+      paper: "#f8f4ea",
+      paperInk: "#161820",
     },
   },
 };

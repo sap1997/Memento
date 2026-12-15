@@ -3,9 +3,9 @@ import { AA_LARGE, AA_NORMAL, contrastRatio } from "@/lib/color";
 import { OCCASION_IDS, OCCASION_LIST, OCCASIONS, formatHeadline, isOccasionId } from "@/lib/occasions";
 
 describe("occasions catalogue", () => {
-  it("defines all ten occasions in display order", () => {
+  it("defines all twelve occasions in display order", () => {
     expect(OCCASION_LIST.map((o) => o.id)).toEqual([...OCCASION_IDS]);
-    expect(OCCASION_LIST).toHaveLength(10);
+    expect(OCCASION_LIST).toHaveLength(12);
   });
 
   it("keys every occasion by its own id", () => {
@@ -14,11 +14,11 @@ describe("occasions catalogue", () => {
 
   it("gives every occasion distinct copy, palette and ambient effect", () => {
     const unique = (values: string[]) => new Set(values).size;
-    expect(unique(OCCASION_LIST.map((o) => o.headline))).toBe(10);
-    expect(unique(OCCASION_LIST.map((o) => o.kicker))).toBe(10);
-    expect(unique(OCCASION_LIST.map((o) => o.finalQuestion))).toBe(10);
-    expect(unique(OCCASION_LIST.map((o) => o.theme.accent))).toBe(10);
-    expect(unique(OCCASION_LIST.map((o) => o.effect))).toBe(10);
+    expect(unique(OCCASION_LIST.map((o) => o.headline))).toBe(12);
+    expect(unique(OCCASION_LIST.map((o) => o.kicker))).toBe(12);
+    expect(unique(OCCASION_LIST.map((o) => o.finalQuestion))).toBe(12);
+    expect(unique(OCCASION_LIST.map((o) => o.theme.accent))).toBe(12);
+    expect(unique(OCCASION_LIST.map((o) => o.effect))).toBe(12);
   });
 
   it("includes the recipient token in every headline", () => {
@@ -36,6 +36,8 @@ describe("occasions catalogue", () => {
     expect(OCCASIONS.anniversary.finalQuestion).toBe("Would you choose me all over again?");
     expect(OCCASIONS.sorry.finalQuestion).toBe("Can we start again?");
     expect(OCCASIONS["i-love-you"].finalQuestion).toBe("Do you know how special you are to me?");
+    expect(OCCASIONS.christmas.finalQuestion).toBe("Shall we make next Christmas even sweeter?");
+    expect(OCCASIONS["new-year"].finalQuestion).toBe("Ready to step into this year together?");
   });
 });
 

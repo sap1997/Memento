@@ -22,6 +22,10 @@ describe("packages", () => {
     expect(PACKAGES.premium.limits.scheduledUnlock).toBe(false);
     expect(PACKAGES.ultimate.limits.scheduledUnlock).toBe(true);
     expect(PACKAGES.ultimate.limits.finaleAnimation).toBe(true);
+    expect(PACKAGES.mini.limits.ambientMusic).toBe(false);
+    expect(PACKAGES.premium.limits.ambientMusic).toBe(true);
+    expect(PACKAGES.premium.limits.customMusic).toBe(false);
+    expect(PACKAGES.ultimate.limits.customMusic).toBe(true);
   });
 
   it("accumulates features from lower tiers", () => {

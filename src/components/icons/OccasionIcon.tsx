@@ -94,6 +94,23 @@ const paths: Record<OccasionId, ReactNode> = {
       <path d="M24 4.5v4M22 6.5h4M24.5 21v3M23 22.5h3" />
     </>
   ),
+  christmas: (
+    <>
+      <path d="M16 5.5 9.5 14h4L8.5 21h15l-5-7h4L16 5.5Z" fill={FILL} />
+      <path d="M16 5.5 9.5 14h4L8.5 21h15l-5-7h4L16 5.5Z" />
+      <path d="M14 21h4v3.5h-4Z" fill={FILL} />
+      <path d="M16 3.5v2" />
+      <circle cx="16" cy="3.2" r="1.1" fill="currentColor" stroke="none" />
+    </>
+  ),
+  "new-year": (
+    <>
+      <circle cx="16" cy="16" r="9.5" fill={FILL} />
+      <circle cx="16" cy="16" r="9.5" />
+      <path d="M16 9.5v7l4.5 2.5" />
+      <path d="M16 6.5v1.5M25.5 16h-1.5M16 25.5v-1.5M6.5 16H8" />
+    </>
+  ),
 };
 
 interface OccasionIconProps {

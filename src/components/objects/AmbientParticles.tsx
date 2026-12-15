@@ -4,7 +4,17 @@ import type { AmbientEffect } from "@/lib/occasions";
 import { seededRandom } from "@/lib/random";
 
 type Motion = "fall" | "rise" | "twinkle" | "wander";
-type Shape = "confetti" | "streamer" | "petal" | "leaf" | "heart" | "bubble" | "bokeh" | "glow" | "sparkle";
+type Shape =
+  | "confetti"
+  | "streamer"
+  | "petal"
+  | "leaf"
+  | "heart"
+  | "bubble"
+  | "bokeh"
+  | "glow"
+  | "sparkle"
+  | "snow";
 
 interface EffectConfig {
   motion: Motion;
@@ -34,6 +44,8 @@ const EFFECTS: Record<AmbientEffect, EffectConfig> = {
   fireflies: { motion: "wander", shape: "glow", colors: [C.ribbon, C.glow], size: [4, 7], duration: [5, 9] },
   stars: { motion: "twinkle", shape: "sparkle", colors: [C.accent, C.ribbon, C.white], size: [6, 14], duration: [2.5, 5] },
   sparkles: { motion: "twinkle", shape: "sparkle", colors: [C.box, C.ribbon, C.glow], size: [8, 16], duration: [3, 5.5] },
+  snow: { motion: "fall", shape: "snow", colors: [C.white, C.glow, C.soft], size: [4, 10], duration: [10, 18] },
+  champagne: { motion: "rise", shape: "glow", colors: [C.accent, C.ribbon, C.glow, C.white], size: [3, 7], duration: [5, 9] },
 };
 
 const HEART = "M12 21s-8.5-5-8.5-11.1A4.7 4.7 0 0 1 12 7.2a4.7 4.7 0 0 1 8.5 2.7C20.5 16 12 21 12 21Z";
@@ -72,6 +84,15 @@ function shapeStyle(shape: Shape, size: number, color: string): CSSProperties {
         borderRadius: "50%",
         background: color,
         boxShadow: `0 0 ${size * 2.5}px ${size * 0.8}px ${color}`,
+      };
+    case "snow":
+      return {
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        background: `radial-gradient(circle at 35% 30%, #ffffff, ${color} 55%, transparent 78%)`,
+        opacity: 0.85,
+        boxShadow: `0 0 ${size * 0.6}px rgb(255 255 255 / 0.35)`,
       };
     case "heart":
     case "sparkle":

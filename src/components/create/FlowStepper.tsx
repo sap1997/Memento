@@ -1,29 +1,45 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
-import { CREATE_STEPS, type CreateStep } from "@/lib/create-flow";
+import type { CreateStep } from "@/lib/create-flow";
 
 const LABELS: Record<CreateStep, string> = {
   occasion: "Occasion",
   package: "Package",
+  style: "Reveal",
+  details: "Message",
+  photos: "Photos",
+  music: "Music",
+  schedule: "Unlock",
+  preview: "Preview",
   review: "Review",
 };
 
 interface FlowStepperProps {
+  steps: readonly CreateStep[];
   current: CreateStep;
-  /** Steps the sender may jump back to. */
+  /** Steps the sender may jump to. */
   reachable: readonly CreateStep[];
   onSelect: (step: CreateStep) => void;
 }
 
-export function FlowStepper({ current, reachable, onSelect }: FlowStepperProps) {
-  const currentIndex = CREATE_STEPS.indexOf(current);
+export function FlowStepper({ steps, current, reachable, onSelect }: FlowStepperProps) {
+  const currentIndex = steps.indexOf(current);
+  const activeRef = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    const node = activeRef.current;
+    const list = node?.parentElement;
+    if (!node || !list) return;
+    list.scrollTo({ left: node.offsetLeft - list.clientWidth / 2 + node.clientWidth / 2, behavior: "smooth" });
+  }, [current]);
 
   return (
     <nav aria-label="Progress">
-      <ol className="flex max-w-md items-center gap-2 sm:gap-3">
-        {CREATE_STEPS.map((step, index) => {
+      <ol className="no-scrollbar relative -mx-5 flex items-center gap-1.5 overflow-x-auto px-5 py-1 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+        {steps.map((step, index) => {
           const done = index < currentIndex;
           const active = step === current;
           const canGo = !active && reachable.includes(step);
@@ -39,7 +55,7 @@ export function FlowStepper({ current, reachable, onSelect }: FlowStepperProps) 
               >
                 {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden="true" /> : index + 1}
               </span>
-              <span className={cn("text-sm font-bold", active ? "text-plum-900" : "text-ink-muted")}>
+              <span className={cn("text-sm font-bold whitespace-nowrap", active ? "text-plum-900" : "text-ink-muted")}>
                 {LABELS[step]}
                 {done ? <span className="sr-only"> (completed)</span> : null}
               </span>
@@ -47,22 +63,25 @@ export function FlowStepper({ current, reachable, onSelect }: FlowStepperProps) 
           );
 
           return (
-            <li key={step} className="flex items-center gap-2 not-last:flex-1 sm:gap-3">
+            <li key={step} ref={active ? activeRef : undefined} className="flex shrink-0 items-center gap-1.5">
               {canGo ? (
                 <button
                   type="button"
                   onClick={() => onSelect(step)}
-                  className="flex shrink-0 items-center gap-2 rounded-full py-1 pr-1 transition-opacity hover:opacity-75"
+                  className="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-plum-800/6"
                 >
                   {content}
                 </button>
               ) : (
-                <span className="flex shrink-0 items-center gap-2 py-1 pr-1" aria-current={active ? "step" : undefined}>
+                <span
+                  className={cn("flex items-center gap-2 rounded-full py-1 pr-2 pl-1", active && "bg-white shadow-soft")}
+                  aria-current={active ? "step" : undefined}
+                >
                   {content}
                 </span>
               )}
-              {index < CREATE_STEPS.length - 1 ? (
-                <span aria-hidden="true" className={cn("h-px min-w-3 flex-1", done ? "bg-coral-700" : "bg-line")} />
+              {index < steps.length - 1 ? (
+                <span aria-hidden="true" className={cn("h-px w-4 sm:w-6", done ? "bg-coral-700" : "bg-line")} />
               ) : null}
             </li>
           );

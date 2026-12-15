@@ -45,12 +45,13 @@
   --color-gold-200: #f6e2b5;
   --color-gold-400: #e2b66e;
   --color-gold-500: #c9974a;
+  --color-gold-600: #a87a32;
 
   /* Semantic colours */
-  --color-ink: #2a1a24;
-  --color-ink-muted: #6b5663;
-  --color-ink-subtle: #8c7884;
-  --color-line: #eadfd6;
+  --color-ink: #24141f;
+  --color-ink-muted: #65505e;
+  --color-ink-subtle: #86727e;
+  --color-line: #e6d8cc;
   --color-canvas: #fffcf7;
 
   /* Typography scale (fluid) --------------------------------------------- */
@@ -76,11 +77,13 @@
   --radius-object: 1.125rem;
 
   /* Elevation (warm, plum-tinted — never pure black) ---------------------- */
-  --shadow-soft: 0 1px 2px rgb(58 24 52 / 0.04), 0 8px 24px -12px rgb(58 24 52 / 0.14);
-  --shadow-lift: 0 2px 6px rgb(58 24 52 / 0.05), 0 28px 56px -28px rgb(58 24 52 / 0.32);
-  --shadow-object: 0 1px 1px rgb(58 24 52 / 0.06), 0 18px 30px -14px rgb(58 24 52 / 0.3),
-    0 40px 80px -40px rgb(58 24 52 / 0.35);
-  --shadow-device: 0 2px 4px rgb(28 10 24 / 0.08), 0 40px 80px -30px rgb(28 10 24 / 0.45);
+  --shadow-soft: 0 1px 2px rgb(36 16 32 / 0.05), 0 10px 28px -14px rgb(36 16 32 / 0.16),
+    0 0 0 1px rgb(201 151 74 / 0.04);
+  --shadow-lift: 0 2px 8px rgb(36 16 32 / 0.06), 0 32px 60px -28px rgb(36 16 32 / 0.36),
+    0 0 0 1px rgb(201 151 74 / 0.06);
+  --shadow-object: 0 1px 1px rgb(36 16 32 / 0.07), 0 18px 30px -14px rgb(36 16 32 / 0.32),
+    0 40px 80px -40px rgb(36 16 32 / 0.38);
+  --shadow-device: 0 2px 4px rgb(18 8 16 / 0.1), 0 40px 80px -30px rgb(18 8 16 / 0.48);
 
   /* Motion ---------------------------------------------------------------- */
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);

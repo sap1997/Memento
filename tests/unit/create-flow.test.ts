@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  CREATE_STEPS,
   canAdvance,
   createHref,
   initialStep,
   nextStep,
   parseCreateParams,
   previousStep,
+  stepsFor,
 } from "@/lib/create-flow";
 
 describe("parseCreateParams", () => {
@@ -46,6 +48,34 @@ describe("step navigation", () => {
     expect(previousStep("occasion")).toBe("occasion");
     expect(nextStep("occasion")).toBe("package");
     expect(nextStep("review")).toBe("review");
+  });
+});
+
+describe("package-dependent steps", () => {
+  it("only includes photos, music and scheduling when the package offers them", () => {
+    expect(stepsFor("mini")).toEqual(["occasion", "package", "style", "details", "preview", "review"]);
+    expect(stepsFor("premium")).toEqual([
+      "occasion",
+      "package",
+      "style",
+      "details",
+      "photos",
+      "music",
+      "preview",
+      "review",
+    ]);
+    expect(stepsFor("ultimate")).toEqual(CREATE_STEPS);
+    expect(stepsFor(null)).toEqual(["occasion", "package", "style", "details", "preview", "review"]);
+  });
+
+  it("skips excluded steps in both directions", () => {
+    expect(nextStep("details", "mini")).toBe("preview");
+    expect(previousStep("preview", "mini")).toBe("details");
+    expect(nextStep("photos", "premium")).toBe("music");
+    expect(nextStep("music", "premium")).toBe("preview");
+    expect(nextStep("photos", "ultimate")).toBe("music");
+    expect(nextStep("music", "ultimate")).toBe("schedule");
+    expect(previousStep("preview", "ultimate")).toBe("schedule");
   });
 });
 

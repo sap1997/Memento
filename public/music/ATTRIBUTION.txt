@@ -1,0 +1,18 @@
+Wishora ambient soundtrack loops
+================================
+
+The WAV files in this folder are original short ambient tones generated for Wishora.
+They are released under CC0 1.0 Universal (public domain dedication) for use in
+Wishora gift experiences.
+
+No third-party samples were used.
+
+Track list:
+  soft-piano.wav
+  warm-strings.wav
+  gentle-guitar.wav
+  festive-glow.wav
+  midnight-sparkle.wav
+  intimate-stars.wav
+  soft-breeze.wav
+  golden-light.wav
