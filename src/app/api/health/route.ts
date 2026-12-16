@@ -10,7 +10,11 @@ const KEYS = [
   "WISHORA_SECRET",
   "CRON_SECRET",
   "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_BUCKET_NAME",
   "PAYU_MERCHANT_KEY",
+  "PAYU_MERCHANT_SALT",
 ] as const;
 
 /** Public config probe for deploy debugging. Never returns secret values. */

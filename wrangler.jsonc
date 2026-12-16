@@ -27,6 +27,7 @@
     "NEXT_PUBLIC_SUPABASE_URL": "https://wspeugvwrivlwyxkkcxb.supabase.co",
     "SUPABASE_URL": "https://wspeugvwrivlwyxkkcxb.supabase.co",
     "PAYU_MERCHANT_KEY": "78T9mG",
-    "PAYU_MODE": "test"
+    "PAYU_MODE": "test",
+    "R2_BUCKET_NAME": "wishora"
   }
 }
