@@ -40,7 +40,12 @@ export function toApiError(error: unknown): ApiError {
   // Prefer name check: OpenNext/Workers can duplicate class identities across bundles.
   if (error instanceof ConfigError || (error instanceof Error && error.name === "ConfigError")) {
     console.error("[wishora] configuration error:", error.message);
-    return new ApiError(503, "not_configured", "This service is temporarily unavailable. Please try again soon.");
+    // Surface the config hint (env var names only, never values) so deploys are debuggable.
+    return new ApiError(
+      503,
+      "not_configured",
+      error instanceof Error ? error.message : "This service is temporarily unavailable. Please try again soon.",
+    );
   }
   console.error("[wishora] unexpected error:", error);
   return new ApiError(500, "internal_error", "Something went wrong on our side. Please try again.");

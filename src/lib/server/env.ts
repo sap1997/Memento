@@ -85,7 +85,9 @@ function collectRuntimeEnv(): Record<string, string | undefined> {
   }
 
   try {
-    const cfEnv = getCloudflareContext().env as Record<string, unknown> | undefined;
+    // Async mode is required for some OpenNext App Router request contexts.
+    const cf = getCloudflareContext({ async: false });
+    const cfEnv = cf?.env as Record<string, unknown> | undefined;
     if (cfEnv) {
       for (const key of ENV_KEYS) {
         const value = cfEnv[key];
