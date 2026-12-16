@@ -80,7 +80,7 @@ export function payuRequestHashWithSalt(
 
 export function payuRequestHash(
   creds: PayuCredentials,
-  fields: Omit<PayuCheckoutFields, "hash" | "surl" | "furl" | "key"> & { key?: string },
+  fields: Omit<PayuCheckoutFields, "hash" | "surl" | "furl" | "key" | "phone"> & { key?: string },
 ): string {
   const v1 = payuRequestHashWithSalt(creds.key, creds.salt, fields);
   // Dual JSON only when Salt V2 is configured. Error pages may *display* {"v1","v2"} even
