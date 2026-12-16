@@ -229,7 +229,9 @@ export async function finalizePhoto(gift: GiftRecord, uploadToken: string): Prom
     try {
       image = await processImage(buffer, claim.t);
     } catch (error) {
-      if (error instanceof ImageRejectedError) throw new ApiError(422, "invalid_image", error.message);
+      if (error instanceof ImageRejectedError || (error instanceof Error && error.name === "ImageRejectedError")) {
+        throw new ApiError(422, "invalid_image", error.message);
+      }
       throw error;
     }
 

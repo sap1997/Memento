@@ -10,6 +10,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -21,11 +24,12 @@
     "check": "npm run typecheck && npm run lint && npm run test"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.1",
     "@supabase/supabase-js": "^2.120.0",
     "aws4fetch": "^1.0.20",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.84.0",
-    "next": "16.4.6",
+    "next": "16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
@@ -40,9 +44,10 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.2.0",
     "eslint": "^9.39.0",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.2",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.174.0"
   }
 }

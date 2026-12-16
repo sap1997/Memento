@@ -37,7 +37,8 @@ export function toApiError(error: unknown): ApiError {
     const fields = fieldErrorsFrom(error) as Record<string, string>;
     return new ApiError(422, "invalid_input", "Some details need another look.", fields);
   }
-  if (error instanceof ConfigError) {
+  // Prefer name check: OpenNext/Workers can duplicate class identities across bundles.
+  if (error instanceof ConfigError || (error instanceof Error && error.name === "ConfigError")) {
     console.error("[wishora] configuration error:", error.message);
     return new ApiError(503, "not_configured", "This service is temporarily unavailable. Please try again soon.");
   }

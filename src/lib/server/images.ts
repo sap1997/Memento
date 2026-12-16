@@ -1,5 +1,4 @@
 import "server-only";
-import sharp, { type Sharp } from "sharp";
 import { MEDIA_LIMITS, type AllowedImageType } from "@/lib/retention";
 
 /** Detects the real image type from the file's magic bytes, ignoring any claimed type. */
@@ -39,19 +38,31 @@ const SMALL_EDGE = 800;
  * Verifies and re-encodes an uploaded photo: decodes it with pixel limits,
  * applies EXIF orientation, then re-encodes to WebP. Re-encoding drops all
  * metadata (EXIF including GPS, XMP, ICC comments).
+ *
+ * sharp is loaded lazily — Cloudflare Workers stubs native addons, so a static
+ * import would crash every route that pulled this module in (including create gift).
  */
 export async function processImage(input: Buffer, declaredType: string): Promise<ProcessedImage> {
   const detected = sniffImageType(input);
   if (!detected) throw new ImageRejectedError("That file isn't a JPEG, PNG or WebP image.");
   if (detected !== declaredType) throw new ImageRejectedError("The file's contents don't match its type.");
 
-  let base: Sharp;
+  let sharp: typeof import("sharp").default;
+  try {
+    sharp = (await import("sharp")).default;
+  } catch {
+    throw new ImageRejectedError("Photo processing is unavailable on this server. Please try again later.");
+  }
+
+  let base: import("sharp").Sharp;
   try {
     base = sharp(input, { limitInputPixels: MEDIA_LIMITS.maxInputPixels, failOn: "error", pages: 1 }).rotate();
     const meta = await base.metadata();
     if (!meta.width || !meta.height) throw new ImageRejectedError("We couldn't read that image.");
   } catch (error) {
-    if (error instanceof ImageRejectedError) throw error;
+    if (error instanceof ImageRejectedError || (error instanceof Error && error.name === "ImageRejectedError")) {
+      throw error;
+    }
     throw new ImageRejectedError("We couldn't read that image. Please try a different photo.");
   }
 
