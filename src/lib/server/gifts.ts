@@ -122,6 +122,8 @@ function alreadyPaid() {
 }
 
 export async function photoViews(photos: PhotoRecord[]): Promise<GiftPhotoView[]> {
+  // Avoid initializing R2 when there are no photos (create/draft must work before R2 is configured).
+  if (photos.length === 0) return [];
   const { storage } = services();
   return Promise.all(
     photos.map(async (photo) => {
