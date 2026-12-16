@@ -8,6 +8,7 @@ import {
   readEnv,
   storageDriver,
   storeDriver,
+  supabaseUrl,
   type ServerEnv,
 } from "./env";
 import { LocalPaymentProvider } from "./payments/local";
@@ -33,7 +34,7 @@ let cachedStorage: { key: string; storage: ObjectStorage } | null = null;
 let cachedPayments: { key: string; payments: PaymentProvider } | null = null;
 
 function storeKey(env: ServerEnv): string {
-  return JSON.stringify([storeDriver(env), dataDir(env), env.NEXT_PUBLIC_SUPABASE_URL, env.WISHORA_SECRET]);
+  return JSON.stringify([storeDriver(env), dataDir(env), supabaseUrl(env), env.WISHORA_SECRET]);
 }
 
 function storageKey(env: ServerEnv): string {
@@ -56,7 +57,7 @@ function getStore(env: ServerEnv): { store: GiftStore; secret: string } {
   const secret = appSecret(env);
   const store: GiftStore =
     storeDriver(env) === "supabase"
-      ? new SupabaseStore(env.NEXT_PUBLIC_SUPABASE_URL!, env.SUPABASE_SERVICE_ROLE_KEY!)
+      ? new SupabaseStore(supabaseUrl(env)!, env.SUPABASE_SERVICE_ROLE_KEY!)
       : new LocalStore(dataDir(env));
   cachedStore = { key, store, secret };
   return cachedStore;

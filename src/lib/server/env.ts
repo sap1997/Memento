@@ -1,6 +1,7 @@
 import "server-only";
 import path from "node:path";
 import { z } from "zod";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /** Thrown when a required external service is not configured. Mapped to HTTP 503. */
 export class ConfigError extends Error {
@@ -16,6 +17,8 @@ const schema = z.object({
   NODE_ENV: optional,
   NEXT_PUBLIC_SITE_URL: optional,
   NEXT_PUBLIC_SUPABASE_URL: optional,
+  /** Server-only alias; preferred on Cloudflare so Next cannot inline an empty build-time value. */
+  SUPABASE_URL: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
   R2_ACCOUNT_ID: optional,
   R2_ACCESS_KEY_ID: optional,
@@ -44,8 +47,64 @@ export const LOCAL_KEY_ID = "rzp_test_wishora_local";
 export const LOCAL_KEY_SECRET = "wishora-local-key-secret";
 export const LOCAL_WEBHOOK_SECRET = "wishora-local-webhook-secret";
 
+const ENV_KEYS = [
+  "NODE_ENV",
+  "NEXT_PUBLIC_SITE_URL",
+  "NEXT_PUBLIC_SUPABASE_URL",
+  "SUPABASE_URL",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_BUCKET_NAME",
+  "RAZORPAY_KEY_ID",
+  "RAZORPAY_KEY_SECRET",
+  "RAZORPAY_WEBHOOK_SECRET",
+  "PAYU_MERCHANT_KEY",
+  "PAYU_MERCHANT_SALT",
+  "PAYU_MERCHANT_SALT_V2",
+  "PAYU_MODE",
+  "WISHORA_SECRET",
+  "WISHORA_LOCAL_MODE",
+  "WISHORA_DATA_DIR",
+  "WISHORA_DISABLE_RATE_LIMITS",
+  "CRON_SECRET",
+] as const;
+
+/**
+ * Collect env from process.env (bracket access) and Cloudflare Worker bindings.
+ * Next.js can inline empty `process.env.NEXT_PUBLIC_*` at build; Worker runtime
+ * vars from the dashboard are still available via getCloudflareContext().env.
+ */
+function collectRuntimeEnv(): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+
+  for (const key of ENV_KEYS) {
+    const value = process.env[key];
+    if (typeof value === "string" && value.trim()) out[key] = value.trim();
+  }
+
+  try {
+    const cfEnv = getCloudflareContext().env as Record<string, unknown> | undefined;
+    if (cfEnv) {
+      for (const key of ENV_KEYS) {
+        const value = cfEnv[key];
+        if (typeof value === "string" && value.trim()) out[key] = value.trim();
+      }
+    }
+  } catch {
+    // Not running inside a Cloudflare Worker request (tests, next build, etc.).
+  }
+
+  if (!out.NEXT_PUBLIC_SUPABASE_URL && out.SUPABASE_URL) {
+    out.NEXT_PUBLIC_SUPABASE_URL = out.SUPABASE_URL;
+  }
+
+  return out;
+}
+
 export function readEnv(): ServerEnv {
-  return schema.parse(process.env);
+  return schema.parse(collectRuntimeEnv());
 }
 
 /**
@@ -61,8 +120,12 @@ export type StoreDriver = "supabase" | "local";
 export type StorageDriver = "r2" | "local";
 export type PaymentDriver = "payu" | "razorpay" | "local";
 
+export function supabaseUrl(env: ServerEnv = readEnv()): string | undefined {
+  return env.NEXT_PUBLIC_SUPABASE_URL ?? env.SUPABASE_URL;
+}
+
 export function storeDriver(env: ServerEnv = readEnv()): StoreDriver {
-  if (env.NEXT_PUBLIC_SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) return "supabase";
+  if (supabaseUrl(env) && env.SUPABASE_SERVICE_ROLE_KEY) return "supabase";
   if (localModeAllowed(env)) return "local";
   throw new ConfigError("Database is not configured (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).");
 }
