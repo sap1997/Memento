@@ -2,11 +2,12 @@ import "server-only";
 import {
   appSecret,
   dataDir,
+  hasR2Config,
+  localModeAllowed,
   paymentDriver,
   payuCredentials,
   razorpayCredentials,
   readEnv,
-  storageDriver,
   storeDriver,
   supabaseUrl,
   type ServerEnv,
@@ -18,6 +19,7 @@ import type { PaymentProvider } from "./payments/types";
 import { LocalStorage } from "./storage/local";
 import { R2Storage } from "./storage/r2";
 import type { ObjectStorage } from "./storage/types";
+import { UnconfiguredStorage } from "./storage/unconfigured";
 import { LocalStore } from "./store/local";
 import { SupabaseStore } from "./store/supabase";
 import type { GiftStore } from "./store/types";
@@ -38,7 +40,12 @@ function storeKey(env: ServerEnv): string {
 }
 
 function storageKey(env: ServerEnv): string {
-  return JSON.stringify([storageDriver(env), dataDir(env), env.R2_BUCKET_NAME, env.WISHORA_SECRET]);
+  return JSON.stringify([
+    hasR2Config(env) ? "r2" : localModeAllowed(env) ? "local" : "none",
+    dataDir(env),
+    env.R2_BUCKET_NAME,
+    env.WISHORA_SECRET,
+  ]);
 }
 
 function paymentsKey(env: ServerEnv): string {
@@ -66,15 +73,22 @@ function getStore(env: ServerEnv): { store: GiftStore; secret: string } {
 function getStorage(env: ServerEnv): ObjectStorage {
   const key = storageKey(env);
   if (cachedStorage?.key === key) return cachedStorage.storage;
-  const storage: ObjectStorage =
-    storageDriver(env) === "r2"
-      ? new R2Storage({
-          accountId: env.R2_ACCOUNT_ID!,
-          accessKeyId: env.R2_ACCESS_KEY_ID!,
-          secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
-          bucket: env.R2_BUCKET_NAME!,
-        })
-      : new LocalStorage(dataDir(env), appSecret(env));
+
+  let storage: ObjectStorage;
+  if (hasR2Config(env)) {
+    storage = new R2Storage({
+      accountId: env.R2_ACCOUNT_ID!,
+      accessKeyId: env.R2_ACCESS_KEY_ID!,
+      secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
+      bucket: env.R2_BUCKET_NAME!,
+    });
+  } else if (localModeAllowed(env)) {
+    storage = new LocalStorage(dataDir(env), appSecret(env));
+  } else {
+    // Production without R2: allow create/draft; photo upload still fails clearly.
+    storage = new UnconfiguredStorage();
+  }
+
   cachedStorage = { key, storage };
   return storage;
 }

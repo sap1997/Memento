@@ -132,8 +132,12 @@ export function storeDriver(env: ServerEnv = readEnv()): StoreDriver {
   throw new ConfigError("Database is not configured (NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY).");
 }
 
+export function hasR2Config(env: ServerEnv = readEnv()): boolean {
+  return Boolean(env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET_NAME);
+}
+
 export function storageDriver(env: ServerEnv = readEnv()): StorageDriver {
-  if (env.R2_ACCOUNT_ID && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY && env.R2_BUCKET_NAME) return "r2";
+  if (hasR2Config(env)) return "r2";
   if (localModeAllowed(env)) return "local";
   throw new ConfigError("Photo storage is not configured (R2_* variables).");
 }
