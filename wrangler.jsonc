@@ -20,11 +20,13 @@
   "observability": {
     "enabled": true
   },
-  // Non-secret only. Keep WISHORA_SECRET / SUPABASE_SERVICE_ROLE_KEY / CRON_SECRET
-  // in the Cloudflare dashboard (Secrets) and deploy with --keep-vars.
+  // Non-secret only. Keep salts/keys like WISHORA_SECRET, SUPABASE_SERVICE_ROLE_KEY,
+  // CRON_SECRET, PAYU_MERCHANT_SALT in the dashboard (Secrets) + deploy --keep-vars.
   "vars": {
     "NEXT_PUBLIC_SITE_URL": "https://wishora.wishora-8dd.workers.dev",
     "NEXT_PUBLIC_SUPABASE_URL": "https://wspeugvwrivlwyxkkcxb.supabase.co",
-    "SUPABASE_URL": "https://wspeugvwrivlwyxkkcxb.supabase.co"
+    "SUPABASE_URL": "https://wspeugvwrivlwyxkkcxb.supabase.co",
+    "PAYU_MERCHANT_KEY": "78T9mG",
+    "PAYU_MODE": "test"
   }
 }
