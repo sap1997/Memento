@@ -321,25 +321,37 @@ export class PayuProvider implements PaymentProvider {
       hash: payuCommandHash(this.creds, command, var1),
       ...extra,
     });
-    const res = await fetch(payuApiUrl(this.creds.mode), {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body,
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-    const text = await res.text();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
     try {
-      return JSON.parse(text) as unknown;
-    } catch {
-      throw new Error(`PayU ${command} returned non-JSON (${res.status})`);
+      const res = await fetch(payuApiUrl(this.creds.mode), {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body,
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      const text = await res.text();
+      try {
+        return JSON.parse(text) as unknown;
+      } catch {
+        throw new Error(`PayU ${command} returned non-JSON (${res.status})`);
+      }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
   async fetchPayment(paymentId: string): Promise<Payment | null> {
     // Prefer verify_payment with txnid (our order id). If the id looks like a PayU mihpayid, use check_payment.
     const command = /^\d+$/.test(paymentId) ? "check_payment" : "verify_payment";
-    const json = await this.postCommand(command, paymentId);
+    let json: unknown;
+    try {
+      json = await this.postCommand(command, paymentId);
+    } catch {
+      // Verify API can fail on some test MIDs / Workers networking; caller may fall back to callback.
+      return null;
+    }
     const parsed = z
       .object({
         status: z.union([z.number(), z.string()]).optional(),

@@ -320,14 +320,34 @@ async function settlePayuPayload(payload: PayuCallbackPayload, source: string): 
     return { publicId, outcome: "ignored_failure" };
   }
 
-  // Confirm with PayU before trusting the browser redirect alone.
-  const verified = await services().payments.fetchPayment(payload.txnid);
-  const payment = verified?.status === "captured" || verified?.status === "authorized" ? verified : paymentFromPayuCallback(payload);
-  if (verified && verified.orderId === payload.txnid) {
-    // Prefer gateway verification amounts/ids when available.
+  // Confirm with PayU when possible; fall back to signed callback if verify is unavailable.
+  let verified: Payment | null = null;
+  try {
+    verified = await services().payments.fetchPayment(payload.txnid);
+  } catch (error) {
+    console.error("[wishora] PayU verify failed; using callback payload:", error);
   }
+  const payment =
+    verified?.status === "captured" || verified?.status === "authorized"
+      ? verified
+      : paymentFromPayuCallback(payload);
   const outcome = await settlePayment(payment, source);
   return { publicId, outcome };
+}
+
+/** PayU POSTs cross-site; HTML redirect is more reliable than 303 alone on some Workers setups. */
+function payuBrowserRedirect(path: string): Response {
+  const absolute = path.startsWith("http") ? path : `${siteUrl()}${path.startsWith("/") ? path : `/${path}`}`;
+  const safe = absolute.replace(/"/g, "&quot;");
+  const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="refresh" content="0;url=${safe}"/><title>Continuing…</title></head><body><p><a href="${safe}">Continue to Wishora</a></p></body></html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "no-store",
+      refresh: `0;url=${absolute}`,
+    },
+  });
 }
 
 /**
@@ -335,31 +355,35 @@ async function settlePayuPayload(payload: PayuCallbackPayload, source: string): 
  * reverse hash, settles when successful, then redirects the sender.
  */
 export async function handlePayuReturn(form: FormData): Promise<Response> {
-  let payload: PayuCallbackPayload;
   try {
-    payload = parsePayuCallback(formToRecord(form));
-  } catch {
-    return Response.redirect(`${siteUrl()}/create?checkout=invalid`, 303);
-  }
+    let payload: PayuCallbackPayload;
+    try {
+      payload = parsePayuCallback(formToRecord(form));
+    } catch {
+      return payuBrowserRedirect("/create?checkout=invalid");
+    }
 
-  const { publicId, outcome } = await settlePayuPayload(payload, "payu_return");
-  if (outcome === "invalid_signature") {
-    return Response.redirect(`${siteUrl()}/create?checkout=invalid`, 303);
-  }
-  const targetId = publicId || (await services().store.getGiftByOrderId(payload.txnid))?.publicId;
-  if (!targetId) return Response.redirect(`${siteUrl()}/create?checkout=missing`, 303);
+    const { publicId, outcome } = await settlePayuPayload(payload, "payu_return");
+    if (outcome === "invalid_signature") {
+      return payuBrowserRedirect("/create?checkout=invalid");
+    }
+    const targetId = publicId || (await services().store.getGiftByOrderId(payload.txnid))?.publicId;
+    if (!targetId) return payuBrowserRedirect("/create?checkout=missing");
 
-  if (outcome === "paid" || outcome === "already_paid") {
-    return Response.redirect(`${siteUrl()}/s/${targetId}?checkout=paid`, 303);
+    if (outcome === "paid" || outcome === "already_paid") {
+      return payuBrowserRedirect(`/s/${targetId}?checkout=paid`);
+    }
+    if (outcome === "ignored_failure") {
+      return payuBrowserRedirect(`/s/${targetId}?checkout=failed`);
+    }
+    if (outcome === "duplicate" || outcome === "amount_mismatch") {
+      return payuBrowserRedirect(`/s/${targetId}?checkout=error`);
+    }
+    return payuBrowserRedirect(`/s/${targetId}?checkout=pending`);
+  } catch (error) {
+    console.error("[wishora] PayU return failed:", error);
+    return payuBrowserRedirect("/create?checkout=error");
   }
-  if (outcome === "ignored_failure") {
-    return Response.redirect(`${siteUrl()}/s/${targetId}?checkout=failed`, 303);
-  }
-  if (outcome === "duplicate" || outcome === "amount_mismatch") {
-    return Response.redirect(`${siteUrl()}/s/${targetId}?checkout=error`, 303);
-  }
-  // Pending / not captured yet — sender dashboard will reconcile.
-  return Response.redirect(`${siteUrl()}/s/${targetId}?checkout=pending`, 303);
 }
 
 /** Server-to-server PayU webhook (form or JSON). */

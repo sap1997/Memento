@@ -24,6 +24,7 @@ describe("processImage", () => {
     expect((await sharp(input).metadata()).exif).toBeDefined();
 
     const out = await processImage(input, "image/jpeg");
+    expect(out.contentType).toBe("image/webp");
     const meta = await sharp(out.full).metadata();
     expect(meta.format).toBe("webp");
     expect([meta.width, meta.height]).toEqual([1600, 1200]);

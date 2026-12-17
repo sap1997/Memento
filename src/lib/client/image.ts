@@ -13,24 +13,27 @@ async function encode(bitmap: ImageBitmap, edge: number, quality: number): Promi
 }
 
 /**
- * Returns an uploadable image. Photos already within limits are sent as-is
- * (the server re-encodes and strips metadata); large photos are downscaled in
- * the browser first so typical phone photos stay under the 5 MB limit.
+ * Always re-encodes via canvas so EXIF/GPS is stripped in the browser.
+ * Needed on Cloudflare Workers where the server cannot run sharp.
+ * Large photos are downscaled until they fit under the 5 MB upload limit.
  */
 export async function prepareImage(file: File): Promise<{ blob: Blob; type: AllowedImageType }> {
-  if (isAllowed(file.type) && file.size <= MEDIA_LIMITS.maxBytes) return { blob: file, type: file.type };
+  if (!isAllowed(file.type)) {
+    throw new Error("Please choose a JPEG, PNG or WebP photo.");
+  }
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    throw new Error(isAllowed(file.type) ? "We couldn't read that photo." : "Please choose a JPEG, PNG or WebP photo.");
+    throw new Error("We couldn't read that photo.");
   }
   try {
     for (const [edge, quality] of [
-      [2400, 0.88],
-      [1800, 0.8],
-      [1400, 0.72],
+      [1600, 0.85],
+      [1400, 0.8],
+      [1200, 0.75],
+      [1000, 0.7],
     ] as const) {
       const blob = await encode(bitmap, edge, quality);
       if (blob && blob.size <= MEDIA_LIMITS.maxBytes) return { blob, type: "image/jpeg" };

@@ -239,8 +239,8 @@ export async function finalizePhoto(gift: GiftRecord, uploadToken: string): Prom
 
     const photoKey = keys.photo(gift.id, claim.u);
     await Promise.all([
-      storage.put(photoKey, image.full, "image/webp"),
-      storage.put(keys.photoSmall(photoKey), image.small, "image/webp"),
+      storage.put(photoKey, image.full, image.contentType),
+      storage.put(keys.photoSmall(photoKey), image.small, image.contentType),
     ]);
 
     const result = await store.addPhoto({
