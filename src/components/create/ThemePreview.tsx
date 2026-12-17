@@ -61,8 +61,10 @@ export function ThemePreview({ occasion, pkg, className, recipientName, message,
     <div className={cn("@container", className)}>
       <div
         style={themeStyle(occasion.theme)}
-        className="occasion-surface relative flex aspect-[4/5] flex-col overflow-hidden rounded-panel p-[8cqw] shadow-lift"
+        className="experience-shell occasion-surface relative flex aspect-[4/5] flex-col overflow-hidden rounded-panel p-[8cqw] shadow-lift"
       >
+        <div aria-hidden="true" className="experience-vignette pointer-events-none absolute inset-0 opacity-40" />
+        <div aria-hidden="true" className="experience-grain pointer-events-none absolute inset-0 opacity-20" />
         <AmbientParticles effect={occasion.effect} count={14} seed={occasion.id.length * 13} />
         <p className="relative text-[3.4cqw] font-bold tracking-[0.14em] text-(--occ-accent) uppercase">
           {occasion.kicker}

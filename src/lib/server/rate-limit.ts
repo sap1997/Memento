@@ -12,6 +12,7 @@ export const RATE_LIMITS = {
   events: { limit: 60, windowSeconds: 60 },
   recover: { limit: 5, windowSeconds: 900 },
   view: { limit: 30, windowSeconds: 60 },
+  siteVisit: { limit: 60, windowSeconds: 60 },
 } as const;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

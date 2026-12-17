@@ -28,6 +28,7 @@ const PhotoGallery = dynamic(() => import("./PhotoGallery").then((mod) => mod.Ph
 const Finale = dynamic(() => import("./Finale").then((mod) => mod.Finale));
 
 type Stage = "intro" | "opening" | "cake" | "reveal";
+type ObjectBeat = "rest" | "lifting" | "open";
 
 interface GiftExperienceProps {
   gift: GiftRenderData;
@@ -40,6 +41,8 @@ interface GiftExperienceProps {
 }
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const OPEN_LIFT_MS = 720;
+const OPEN_SETTLE_MS = 2400;
 
 const Section = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <m.div
@@ -64,20 +67,42 @@ export function GiftExperience({ gift, mode, publicId, fullHeight, className }: 
   const pkg = PACKAGES[gift.package];
   const reduce = useReducedMotion();
   const [stage, setStage] = useState<Stage>("intro");
+  const [objectBeat, setObjectBeat] = useState<ObjectBeat>("rest");
   const [typingDone, setTypingDone] = useState(false);
   const live = mode === "live" && publicId !== undefined;
   const moved = useRef(false);
+  const openTimers = useRef<number[]>([]);
 
   useEffect(() => {
     if (live) sendGiftEvent(publicId, { type: "view", owner: vault.get(publicId) !== null });
   }, [live, publicId]);
 
+  useEffect(() => {
+    return () => {
+      for (const id of openTimers.current) window.clearTimeout(id);
+    };
+  }, []);
+
   const open = () => {
     if (stage !== "intro") return;
     moved.current = true;
     setStage("opening");
+    setObjectBeat("lifting");
     if (live) sendGiftEvent(publicId, { type: "open" });
-    window.setTimeout(() => setStage(gift.occasion === "birthday" ? "cake" : "reveal"), reduce ? 50 : 1500);
+
+    if (reduce) {
+      setObjectBeat("open");
+      setStage(gift.occasion === "birthday" ? "cake" : "reveal");
+      return;
+    }
+
+    openTimers.current.push(
+      window.setTimeout(() => setObjectBeat("open"), OPEN_LIFT_MS),
+      window.setTimeout(
+        () => setStage(gift.occasion === "birthday" ? "cake" : "reveal"),
+        OPEN_SETTLE_MS,
+      ),
+    );
   };
 
   const finishCake = useCallback(() => setStage("reveal"), []);
@@ -100,12 +125,15 @@ export function GiftExperience({ gift, mode, publicId, fullHeight, className }: 
       <MotionConfig reducedMotion="user">
         <div
           style={themeStyle(occasion.theme)}
+          data-stage={stage}
           className={cn(
-            "occasion-surface relative isolate overflow-hidden",
+            "experience-shell occasion-surface relative isolate overflow-hidden",
             full ? "min-h-dvh" : "min-h-full",
             className,
           )}
         >
+          <div aria-hidden="true" className="experience-vignette pointer-events-none absolute inset-0 z-0" />
+          <div aria-hidden="true" className="experience-grain pointer-events-none absolute inset-0 z-0" />
           <AmbientParticles effect={occasion.effect} count={full ? 18 : 12} seed={gift.occasion.length * 7} className="-z-10" />
           <ExperienceMusic
             music={gift.music}
@@ -118,44 +146,85 @@ export function GiftExperience({ gift, mode, publicId, fullHeight, className }: 
               <m.section
                 key="intro"
                 aria-labelledby="gift-intro-title"
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.45 }}
+                exit={{ opacity: 0, scale: 0.96, filter: "blur(6px)" }}
+                transition={{ duration: 0.55, ease: EASE }}
                 className={cn(
-                  "mx-auto flex max-w-md flex-col items-center px-6 text-center",
+                  "relative z-10 mx-auto flex max-w-md flex-col items-center px-6 text-center",
                   full ? "min-h-dvh justify-center py-16" : "min-h-[38rem] justify-center py-12",
                 )}
               >
-                <p className="eyebrow text-(--occ-accent)">{occasion.kicker}</p>
-                <h1 id="gift-intro-title" className="mt-3 font-display text-display-lg text-balance">
+                <m.p
+                  className="eyebrow text-(--occ-accent)"
+                  animate={stage === "opening" ? { opacity: 0.45, y: 4 } : { opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5 }}
+                >
+                  {occasion.kicker}
+                </m.p>
+                <m.h1
+                  id="gift-intro-title"
+                  className="mt-3 font-display text-display-lg text-balance"
+                  animate={stage === "opening" ? { opacity: 0.5, scale: 0.98 } : { opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.55, ease: EASE }}
+                >
                   {gift.recipientName}, you have a surprise
-                </h1>
-                <p className="mt-3 text-lg text-(--occ-muted)">
+                </m.h1>
+                <m.p
+                  className="mt-3 text-lg text-(--occ-muted)"
+                  animate={stage === "opening" ? { opacity: 0 } : { opacity: 1 }}
+                  transition={{ duration: 0.4 }}
+                >
                   from <span className="font-bold text-(--occ-ink)">{gift.senderName}</span>
-                </p>
+                </m.p>
 
                 <button
                   type="button"
                   onClick={open}
                   disabled={stage !== "intro"}
                   aria-label={isLetter ? "Open the letter" : "Open your gift"}
-                  className="group mt-10 rounded-[2rem] p-2 transition-transform duration-500 ease-(--ease-spring) hover:scale-[1.03] active:scale-95 disabled:cursor-default"
+                  className={cn(
+                    "group relative mt-10 rounded-[2rem] p-2 transition-transform duration-500 ease-(--ease-spring) disabled:cursor-default",
+                    stage === "intro" && "hover:scale-[1.03] active:scale-95",
+                  )}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute left-1/2 top-1/2 -z-10 size-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-2xl transition-opacity duration-700 sm:size-64",
+                      objectBeat === "rest" ? "opacity-35 group-hover:opacity-60" : "opacity-90",
+                    )}
+                    style={{ background: "radial-gradient(circle, var(--occ-glow), transparent 68%)" }}
+                  />
                   {isLetter ? (
                     <Envelope
-                      state={stage === "opening" ? "open" : "sealed"}
-                      className={cn("w-[min(72vw,17rem)]", stage === "intro" && "motion-safe:animate-float-slow")}
+                      state={objectBeat === "open" ? "open" : "sealed"}
+                      className={cn(
+                        "w-[min(72vw,17rem)] transition-transform duration-700",
+                        stage === "intro" && "motion-safe:animate-float-slow",
+                        objectBeat === "open" && "scale-105",
+                      )}
                     />
                   ) : (
                     <GiftBox
-                      state={stage === "opening" ? "open" : "closed"}
-                      className={cn("w-[min(64vw,15rem)]", stage === "intro" && "motion-safe:animate-float-slow")}
+                      state={objectBeat === "rest" ? "closed" : objectBeat}
+                      className={cn(
+                        "w-[min(64vw,15rem)] transition-transform duration-700",
+                        stage === "intro" && "motion-safe:animate-float-slow",
+                        objectBeat === "lifting" && "scale-105",
+                        objectBeat === "open" && "scale-110",
+                      )}
                     />
                   )}
                 </button>
-                <p className="mt-6 text-sm font-bold tracking-wide uppercase" aria-hidden={stage !== "intro"}>
+                <p
+                  className={cn(
+                    "mt-6 text-sm font-bold tracking-wide uppercase transition-opacity duration-500",
+                    stage === "opening" && "opacity-0",
+                  )}
+                  aria-hidden={stage !== "intro"}
+                >
                   {stage === "intro" ? (isLetter ? "Tap the seal to open" : "Tap to open") : "\u00a0"}
                 </p>
-                {stage === "opening" && !isLetter ? <Burst kind="confetti" seed={3} count={36} /> : null}
+                {objectBeat === "open" && !isLetter ? <Burst kind="confetti" seed={3} count={36} /> : null}
               </m.section>
             ) : null}
 
@@ -168,7 +237,7 @@ export function GiftExperience({ gift, mode, publicId, fullHeight, className }: 
                 exit={{ opacity: 0, scale: 0.96 }}
                 transition={{ duration: 0.5, ease: EASE }}
                 className={cn(
-                  "mx-auto flex max-w-md flex-col items-center px-6 text-center",
+                  "relative z-10 mx-auto flex max-w-md flex-col items-center px-6 text-center",
                   full ? "min-h-dvh justify-center py-16" : "min-h-[38rem] justify-center py-12",
                 )}
               >
@@ -186,55 +255,78 @@ export function GiftExperience({ gift, mode, publicId, fullHeight, className }: 
                 aria-labelledby="gift-headline"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.6 }}
-                className="mx-auto flex max-w-xl flex-col gap-16 px-6 pt-16 pb-20 sm:pt-20"
+                transition={{ duration: 0.7 }}
+                className="relative z-10 mx-auto flex max-w-xl flex-col gap-16 px-6 pt-16 pb-20 sm:pt-20"
               >
                 <Burst kind={gift.occasion === "birthday" ? "confetti" : occasion.effect === "hearts" ? "hearts" : "mixed"} seed={5} />
                 <header className="text-center">
-                  <p className="eyebrow text-(--occ-accent)">{occasion.kicker}</p>
-                  <h2
+                  <m.p
+                    className="eyebrow text-(--occ-accent)"
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.65, ease: EASE }}
+                  >
+                    {occasion.kicker}
+                  </m.p>
+                  <m.h2
                     id="gift-headline"
                     ref={focusOnMount}
                     tabIndex={-1}
                     className="mt-3 font-display text-display-xl text-balance focus:outline-none"
+                    initial={{ opacity: 0, y: 20, filter: "blur(4px)" }}
+                    animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                    transition={{ duration: 0.75, ease: EASE, delay: 0.12 }}
                   >
                     {headline}
-                  </h2>
+                  </m.h2>
                 </header>
 
-                {isLetter ? (
+                {!isLetter && cover ? (
                   <m.div
-                    initial={{ opacity: 0, y: 90, rotate: 0 }}
-                    animate={{ opacity: 1, y: 0, rotate: -1 }}
-                    transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
-                    className="relative rounded-[0.5rem] bg-(--occ-paper) px-7 py-9 text-(--occ-paper-ink) shadow-object sm:px-10 sm:py-12"
+                    className="mx-auto w-[min(76vw,19rem)]"
+                    initial={{ opacity: 0, y: 36, rotate: -8, scale: 0.92 }}
+                    animate={{ opacity: 1, y: 0, rotate: -3, scale: 1 }}
+                    transition={{ duration: 0.85, ease: EASE, delay: 0.2 }}
                   >
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[0.5rem] bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2.05rem,color-mix(in_oklab,var(--occ-paper-ink)_9%,transparent)_2.05rem,color-mix(in_oklab,var(--occ-paper-ink)_9%,transparent)_calc(2.05rem+1px))] opacity-70"
-                    />
-                    <p className="relative font-display text-2xl italic">Dear {gift.recipientName},</p>
-                    <Typewriter
-                      text={gift.message}
-                      play
-                      onDone={onTypingDone}
-                      className="relative mt-5 font-display text-[1.1875rem] leading-[2.05rem]"
-                    />
-                    <p
-                      className={cn(
-                        "relative mt-6 text-right font-display text-xl italic transition-opacity duration-700",
-                        typingDone ? "opacity-100" : "opacity-0",
-                      )}
-                    >
-                      — {gift.senderName}
-                    </p>
+                    <Polaroid rotate={0} caption={`For ${gift.recipientName}`} className="[&_figcaption]:text-xl">
+                      <GiftPhoto photo={cover} alt={`A photo from ${gift.senderName}`} sizes="(min-width: 640px) 304px, 76vw" eager />
+                    </Polaroid>
                   </m.div>
-                ) : (
-                  <Section className="rounded-panel bg-(--occ-surface) px-7 py-9 shadow-lift sm:px-10">
-                    <p className="text-[1.1875rem] leading-relaxed whitespace-pre-line">{gift.message}</p>
-                    <p className="mt-6 text-right font-display text-xl italic">— {gift.senderName}</p>
-                  </Section>
-                )}
+                ) : null}
+
+                <m.div
+                  initial={{ opacity: 0, y: 90, rotate: 0 }}
+                  animate={{ opacity: 1, y: 0, rotate: isLetter ? -1 : 0.6 }}
+                  transition={{ duration: 0.95, ease: EASE, delay: isLetter ? 0.15 : 0.28 }}
+                  className="relative rounded-[0.5rem] bg-(--occ-paper) px-7 py-9 text-(--occ-paper-ink) shadow-object sm:px-10 sm:py-12"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-[0.5rem] bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_2.05rem,color-mix(in_oklab,var(--occ-paper-ink)_9%,transparent)_2.05rem,color-mix(in_oklab,var(--occ-paper-ink)_9%,transparent)_calc(2.05rem+1px))] opacity-70"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full opacity-50"
+                    style={{ background: "radial-gradient(circle, var(--occ-glow), transparent 70%)" }}
+                  />
+                  <p className="relative font-display text-2xl italic">
+                    {isLetter ? `Dear ${gift.recipientName},` : `For ${gift.recipientName},`}
+                  </p>
+                  <Typewriter
+                    text={gift.message}
+                    play
+                    onDone={onTypingDone}
+                    className="relative mt-5 font-display text-[1.1875rem] leading-[2.05rem]"
+                  />
+                  <p
+                    className={cn(
+                      "relative mt-6 text-right font-display text-xl italic transition-opacity duration-700",
+                      typingDone ? "opacity-100" : "opacity-0",
+                    )}
+                  >
+                    — {gift.senderName}
+                  </p>
+                </m.div>
 
                 {gift.sinceDate ? (
                   <Section>
@@ -242,7 +334,7 @@ export function GiftExperience({ gift, mode, publicId, fullHeight, className }: 
                   </Section>
                 ) : null}
 
-                {cover ? (
+                {isLetter && cover ? (
                   <Section className="mx-auto w-[min(76vw,19rem)]">
                     <Polaroid rotate={-3} caption={`For ${gift.recipientName}`} className="[&_figcaption]:text-xl">
                       <GiftPhoto photo={cover} alt={`A photo from ${gift.senderName}`} sizes="(min-width: 640px) 304px, 76vw" eager />

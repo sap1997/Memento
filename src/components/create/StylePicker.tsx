@@ -15,7 +15,7 @@ interface StylePickerProps {
 }
 
 const EXTRAS: Record<RevealStyle, string> = {
-  gift: "Tap to open · confetti · message card",
+  gift: "Lid lift · scored music · typed paper note",
   letter: "Wax seal · typed letter · a final question",
 };
 

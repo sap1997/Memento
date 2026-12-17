@@ -19,8 +19,15 @@ blob-report/
 .env.*
 !.env.example
 
+# local driver data (file database, uploaded test photos, payment ledger)
+.data/
+
 # misc
 .DS_Store
 Thumbs.db
 *.log
 .vercel
+.open-next
+.wrangler
+.dev.vars
+

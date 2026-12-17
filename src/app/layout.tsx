@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Quicksand } from "next/font/google";
 import type { ReactNode } from "react";
 import { AnalyticsLoader } from "@/components/analytics/AnalyticsLoader";
+import { SiteVisitBeacon } from "@/components/analytics/SiteVisitBeacon";
 import { absoluteUrl } from "@/lib/seo";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en-IN" className={`${fraunces.variable} ${quicksand.variable}`}>
       <body className="min-h-dvh">
         {children}
+        <SiteVisitBeacon />
         <AnalyticsLoader />
       </body>
     </html>

@@ -107,6 +107,20 @@ export interface CleanupResult {
 
 export type SetMusicResult = "set" | "cleared" | "not_editable" | "not_found" | "not_allowed";
 
+export interface SiteVisitWindowStats {
+  pageviews: number;
+  uniqueVisitors: number;
+  topPaths: { path: string; views: number }[];
+}
+
+export interface SiteVisitStats {
+  today: SiteVisitWindowStats;
+  last7Days: SiteVisitWindowStats;
+  allTime: SiteVisitWindowStats;
+  giftViews: number;
+  giftOpens: number;
+}
+
 export interface GiftStore {
   createGift(input: NewGift): Promise<GiftRecord>;
   getGiftByPublicId(publicId: string): Promise<GiftRecord | null>;
@@ -134,6 +148,9 @@ export interface GiftStore {
   setAnswer(giftId: string, answer: "yes" | "no"): Promise<void>;
   recordAnalytics(name: AnalyticsEventName, giftId: string | null, props: AnalyticsProps): Promise<void>;
   countAnalytics(name: AnalyticsEventName, giftId: string): Promise<number>;
+  /** Returns true the first time this visitor+day+path is seen. */
+  recordSiteVisit(visitorHash: string, day: string, path: string): Promise<boolean>;
+  siteVisitStats(now?: Date): Promise<SiteVisitStats>;
   rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult>;
 
   cleanup(now: Date): Promise<CleanupResult>;

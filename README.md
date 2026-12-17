@@ -111,6 +111,7 @@ Copy `.env.example` to `.env.local` (local) or add the same variables in Vercel 
 | `NEXT_PUBLIC_SITE_URL` | yes | e.g. `https://wishora.in` — used in share links |
 | `WISHORA_SECRET` | yes | 32+ random chars (upload tokens, visitor hashing) |
 | `CRON_SECRET` | yes | Vercel Cron sends it as a Bearer token |
+| `ADMIN_STATS_SECRET` | no | Private visit counts at `/admin/stats?key=…` (16+ chars) |
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | yes | service role is server-only |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` | yes | |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | yes | `rzp_test_*` for test mode |

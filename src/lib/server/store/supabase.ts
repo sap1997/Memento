@@ -18,7 +18,24 @@ import type {
   PhotoRecord,
   RateLimitResult,
   SetMusicResult,
+  SiteVisitStats,
+  SiteVisitWindowStats,
 } from "./types";
+
+function aggregateSiteVisits(
+  rows: { visitorHash: string; day: string; path: string }[],
+  sinceDay: string | null,
+): SiteVisitWindowStats {
+  const filtered = sinceDay ? rows.filter((r) => r.day >= sinceDay) : rows;
+  const uniques = new Set(filtered.map((r) => r.visitorHash));
+  const byPath = new Map<string, number>();
+  for (const row of filtered) byPath.set(row.path, (byPath.get(row.path) ?? 0) + 1);
+  const topPaths = [...byPath.entries()]
+    .map(([path, views]) => ({ path, views }))
+    .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path))
+    .slice(0, 10);
+  return { pageviews: filtered.length, uniqueVisitors: uniques.size, topPaths };
+}
 
 interface GiftRow {
   id: string;
@@ -371,6 +388,53 @@ export class SupabaseStore implements GiftStore {
       .select("id", { count: "exact", head: true })
       .eq("name", name)
       .eq("gift_id", giftId);
+    check(error);
+    return count ?? 0;
+  }
+
+  async recordSiteVisit(visitorHash: string, day: string, path: string): Promise<boolean> {
+    const { data, error } = await this.db.rpc("wishora_record_site_visit", {
+      p_visitor_hash: visitorHash,
+      p_day: day,
+      p_path: path,
+    });
+    check(error);
+    return data === true;
+  }
+
+  async siteVisitStats(now = new Date()): Promise<SiteVisitStats> {
+    const today = now.toISOString().slice(0, 10);
+    const last7 = new Date(now);
+    last7.setUTCDate(last7.getUTCDate() - 6);
+    const last7Day = last7.toISOString().slice(0, 10);
+
+    const [{ data: visits, error: visitError }, giftViews, giftOpens] = await Promise.all([
+      this.db.from("site_visits").select("visitor_hash, day, path"),
+      this.countAnalyticsName("gift_viewed"),
+      this.countAnalyticsName("gift_opened"),
+    ]);
+    check(visitError);
+
+    const rows = (visits ?? []).map((row) => ({
+      visitorHash: String(row.visitor_hash),
+      day: String(row.day).slice(0, 10),
+      path: String(row.path),
+    }));
+
+    return {
+      today: aggregateSiteVisits(rows, today),
+      last7Days: aggregateSiteVisits(rows, last7Day),
+      allTime: aggregateSiteVisits(rows, null),
+      giftViews,
+      giftOpens,
+    };
+  }
+
+  private async countAnalyticsName(name: AnalyticsEventName): Promise<number> {
+    const { count, error } = await this.db
+      .from("analytics_events")
+      .select("id", { count: "exact", head: true })
+      .eq("name", name);
     check(error);
     return count ?? 0;
   }

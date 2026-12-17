@@ -38,6 +38,8 @@ const schema = z.object({
   WISHORA_DATA_DIR: optional,
   WISHORA_DISABLE_RATE_LIMITS: optional,
   CRON_SECRET: optional,
+  /** Secret for the private /admin/stats page (`?key=` or Bearer). */
+  ADMIN_STATS_SECRET: optional,
 });
 
 export type ServerEnv = z.output<typeof schema>;
@@ -69,6 +71,7 @@ const ENV_KEYS = [
   "WISHORA_DATA_DIR",
   "WISHORA_DISABLE_RATE_LIMITS",
   "CRON_SECRET",
+  "ADMIN_STATS_SECRET",
 ] as const;
 
 /**

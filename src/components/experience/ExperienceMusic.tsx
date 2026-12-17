@@ -12,12 +12,17 @@ interface ExperienceMusicProps {
   className?: string;
 }
 
+const TARGET_VOLUME = 0.55;
+const FADE_MS = 1400;
+const FADE_STEPS = 28;
+
 /**
  * Soft-loop soundtrack for paid experiences. Starts only when `playing` flips true
- * after a user gesture. Mute state is session-local.
+ * after a user gesture. Fades in/out so the open feels scored, not abrupt.
  */
 export function ExperienceMusic({ music, playing, className }: ExperienceMusicProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeRef = useRef<number | null>(null);
   const [muted, setMuted] = useState(false);
   const [ready, setReady] = useState(false);
 
@@ -26,10 +31,11 @@ export function ExperienceMusic({ music, playing, className }: ExperienceMusicPr
     const audio = new Audio(music.src);
     audio.loop = true;
     audio.preload = "auto";
-    audio.volume = 0.55;
+    audio.volume = 0;
     audioRef.current = audio;
     setReady(true);
     return () => {
+      if (fadeRef.current != null) window.clearInterval(fadeRef.current);
       audio.pause();
       audio.src = "";
       audioRef.current = null;
@@ -40,12 +46,52 @@ export function ExperienceMusic({ music, playing, className }: ExperienceMusicPr
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio || !ready) return;
+    if (fadeRef.current != null) {
+      window.clearInterval(fadeRef.current);
+      fadeRef.current = null;
+    }
+
     audio.muted = muted;
     if (playing && !muted) {
+      audio.volume = 0;
       void audio.play().catch(() => undefined);
+      const step = TARGET_VOLUME / FADE_STEPS;
+      fadeRef.current = window.setInterval(() => {
+        if (!audioRef.current) return;
+        const next = Math.min(TARGET_VOLUME, audioRef.current.volume + step);
+        audioRef.current.volume = next;
+        if (next >= TARGET_VOLUME && fadeRef.current != null) {
+          window.clearInterval(fadeRef.current);
+          fadeRef.current = null;
+        }
+      }, FADE_MS / FADE_STEPS);
     } else if (!playing) {
-      audio.pause();
+      const start = audio.volume;
+      if (start <= 0) {
+        audio.pause();
+        return;
+      }
+      const step = start / FADE_STEPS;
+      fadeRef.current = window.setInterval(() => {
+        if (!audioRef.current) return;
+        const next = Math.max(0, audioRef.current.volume - step);
+        audioRef.current.volume = next;
+        if (next <= 0) {
+          audioRef.current.pause();
+          if (fadeRef.current != null) {
+            window.clearInterval(fadeRef.current);
+            fadeRef.current = null;
+          }
+        }
+      }, FADE_MS / FADE_STEPS);
     }
+
+    return () => {
+      if (fadeRef.current != null) {
+        window.clearInterval(fadeRef.current);
+        fadeRef.current = null;
+      }
+    };
   }, [playing, muted, ready]);
 
   if (!music) return null;
@@ -60,7 +106,10 @@ export function ExperienceMusic({ music, playing, className }: ExperienceMusicPr
             const audio = audioRef.current;
             if (audio) {
               audio.muted = next;
-              if (!next && playing) void audio.play().catch(() => undefined);
+              if (!next && playing) {
+                audio.volume = TARGET_VOLUME;
+                void audio.play().catch(() => undefined);
+              }
             }
             return next;
           });

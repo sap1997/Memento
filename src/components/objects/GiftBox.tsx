@@ -89,7 +89,10 @@ export function GiftBox({ className, state = "closed" }: GiftBoxProps) {
           transform: LID_TRANSFORMS[state],
           opacity: state === "open" ? 0 : 1,
           transformOrigin: "120px 96px",
-          transition: "transform 900ms var(--ease-spring), opacity 500ms ease 400ms",
+          transition:
+            state === "lifting"
+              ? "transform 700ms var(--ease-soft), opacity 200ms ease"
+              : "transform 900ms var(--ease-spring), opacity 500ms ease 400ms",
         }}
       >
         <rect x="34" y="80" width="172" height="34" rx="9" fill={`url(#${ids.lid})`} />

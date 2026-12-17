@@ -92,11 +92,11 @@ const COPY: Record<CreateStep, { title: (s: BuilderState) => string; description
   },
   style: {
     title: () => "How should it open?",
-    description: () => "Pick the moment they’ll remember: unwrapping a gift, or breaking the seal on a letter.",
+    description: () => "Craft the first second they feel: a gift lid lifting, or a wax seal breaking.",
   },
   details: {
-    title: () => "Make it personal",
-    description: () => "Their name, your name and the words you want them to keep.",
+    title: () => "Write what they’ll keep",
+    description: () => "Their name, your name, and the words that land after the open.",
   },
   photos: {
     title: (s) => (s.package && PACKAGES[s.package].limits.maxPhotos === 1 ? "Add a photo" : "Add your photos"),

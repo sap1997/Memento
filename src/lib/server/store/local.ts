@@ -16,6 +16,8 @@ import type {
   PhotoRecord,
   RateLimitResult,
   SetMusicResult,
+  SiteVisitStats,
+  SiteVisitWindowStats,
 } from "./types";
 
 interface Db {
@@ -25,6 +27,7 @@ interface Db {
   paymentEvents: (PaymentEvent & { at: string })[];
   analytics: { name: AnalyticsEventName; giftId: string | null; props: AnalyticsProps; at: string }[];
   views: Record<string, true>;
+  siteVisits: { visitorHash: string; day: string; path: string }[];
   rateLimits: Record<string, { count: number; resetAt: string }>;
 }
 
@@ -35,8 +38,24 @@ const empty = (): Db => ({
   paymentEvents: [],
   analytics: [],
   views: {},
+  siteVisits: [],
   rateLimits: {},
 });
+
+function windowStats(
+  rows: { visitorHash: string; day: string; path: string }[],
+  sinceDay: string | null,
+): SiteVisitWindowStats {
+  const filtered = sinceDay ? rows.filter((r) => r.day >= sinceDay) : rows;
+  const uniques = new Set(filtered.map((r) => r.visitorHash));
+  const byPath = new Map<string, number>();
+  for (const row of filtered) byPath.set(row.path, (byPath.get(row.path) ?? 0) + 1);
+  const topPaths = [...byPath.entries()]
+    .map(([path, views]) => ({ path, views }))
+    .sort((a, b) => b.views - a.views || a.path.localeCompare(b.path))
+    .slice(0, 10);
+  return { pageviews: filtered.length, uniqueVisitors: uniques.size, topPaths };
+}
 
 /**
  * File-backed store for local development and automated tests. It mirrors the
@@ -264,6 +283,34 @@ export class LocalStore implements GiftStore {
 
   countAnalytics(name: AnalyticsEventName, giftId: string) {
     return this.read((db) => db.analytics.filter((e) => e.name === name && e.giftId === giftId).length);
+  }
+
+  recordSiteVisit(visitorHash: string, day: string, path: string) {
+    return this.tx((db) => {
+      if (!db.siteVisits) db.siteVisits = [];
+      if (db.siteVisits.some((v) => v.visitorHash === visitorHash && v.day === day && v.path === path)) {
+        return false;
+      }
+      db.siteVisits.push({ visitorHash, day, path });
+      return true;
+    });
+  }
+
+  siteVisitStats(now = new Date()): Promise<SiteVisitStats> {
+    return this.read((db) => {
+      const visits = db.siteVisits ?? [];
+      const today = now.toISOString().slice(0, 10);
+      const last7 = new Date(now);
+      last7.setUTCDate(last7.getUTCDate() - 6);
+      const last7Day = last7.toISOString().slice(0, 10);
+      return {
+        today: windowStats(visits, today),
+        last7Days: windowStats(visits, last7Day),
+        allTime: windowStats(visits, null),
+        giftViews: db.analytics.filter((e) => e.name === "gift_viewed").length,
+        giftOpens: db.analytics.filter((e) => e.name === "gift_opened").length,
+      };
+    });
   }
 
   rateLimit(key: string, limit: number, windowSeconds: number) {
