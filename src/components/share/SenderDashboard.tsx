@@ -48,6 +48,15 @@ export function SenderDashboard({ publicId }: { publicId: string }) {
       error: "We couldn't apply that payment automatically. If you were charged, use Recover with your payment ID.",
     };
     setCheckoutNotice(messages[checkout] ?? null);
+    // PayU return never runs CreateFlow.finish(), so clear the in-progress builder
+    // draft here — otherwise the next /create restores this paid gift.
+    if (checkout === "paid" || checkout === "pending") {
+      try {
+        localStorage.removeItem("wishora:builder:v1");
+      } catch {
+        /* ignore */
+      }
+    }
     const url = new URL(window.location.href);
     url.searchParams.delete("checkout");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}`);
@@ -59,7 +68,14 @@ export function SenderDashboard({ publicId }: { publicId: string }) {
       try {
         const gift = await api<SenderGiftView>(`/api/gifts/${publicId}`, { token, signal });
         setLoad({ kind: "ready", gift });
-        if (gift.status === "paid") vault.update(publicId, { paid: true });
+        if (gift.status === "paid") {
+          vault.update(publicId, { paid: true });
+          try {
+            localStorage.removeItem("wishora:builder:v1");
+          } catch {
+            /* ignore */
+          }
+        }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
         if (error instanceof ClientApiError && error.status === 404) setLoad({ kind: "missing" });

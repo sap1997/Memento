@@ -38,7 +38,15 @@ export async function api<T>(path: string, { method = "GET", body, token, signal
     throw new ClientApiError(0, "network_error", "We couldn't reach Wishora. Check your connection and try again.");
   }
   const json = (await res.json().catch(() => null)) as ApiResult<T> | null;
-  if (!json) throw new ClientApiError(res.status, "bad_response", "Something went wrong. Please try again.");
+  if (!json) {
+    throw new ClientApiError(
+      res.status,
+      "bad_response",
+      res.status >= 500
+        ? "The server had a problem saving. Please tap Start over and try again."
+        : "Something went wrong. Please try again.",
+    );
+  }
   if (!json.ok) throw new ClientApiError(res.status, json.error.code, json.error.message, json.error.fields);
   return json.data;
 }

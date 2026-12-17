@@ -164,15 +164,27 @@ function initial(selection: CreateSelection, step: CreateStep, saved: Saved | nu
     const steps = stepsFor(saved.state.package);
     return { ...saved, step: steps.includes(saved.step) ? saved.step : "review" };
   }
+  // Different occasion/package from the URL = a new surprise; don't reuse the old draft
+  // (especially after a paid PayU return left the previous gift id in localStorage).
   const occasionChanged = selection.occasion !== saved.state.occasion;
   return {
-    draft: saved.draft,
+    draft: null,
     step,
     state: {
-      ...saved.state,
+      ...EMPTY_BUILDER,
       occasion: selection.occasion,
-      package: selection.package ?? saved.state.package,
-      revealStyle: occasionChanged && selection.occasion ? OCCASIONS[selection.occasion].defaultReveal : saved.state.revealStyle,
+      package: selection.package,
+      revealStyle: selection.occasion ? OCCASIONS[selection.occasion].defaultReveal : null,
+      // Keep typed names/message only when the occasion stayed the same.
+      ...(occasionChanged
+        ? {}
+        : {
+            senderName: saved.state.senderName,
+            recipientName: saved.state.recipientName,
+            message: saved.state.message,
+            finalQuestion: saved.state.finalQuestion,
+            sinceDate: saved.state.sinceDate,
+          }),
     },
   };
 }

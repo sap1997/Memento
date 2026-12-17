@@ -96,17 +96,17 @@ export async function updateGift(gift: GiftRecord, input: unknown, now = new Dat
     (!allowsCustomMusic(fields.package) || Boolean(fields.musicTrackId));
   const previousKey = clearCustomMusic ? gift.musicR2Key : null;
   const content = toContent(fields, { clearCustomMusic });
-  const { store, storage } = services();
+  const { store } = services();
   const updated = await store.updateDraft(gift.id, content);
   if (!updated) throw alreadyPaid();
 
-  if (previousKey) await storage.delete([previousKey]).catch(() => undefined);
+  if (previousKey) await services().storage.delete([previousKey]).catch(() => undefined);
 
   const max = PACKAGES[updated.package].limits.maxPhotos;
   const photos = await store.listPhotos(updated.id);
   for (const extra of photos.slice(max)) {
     const removed = await store.deletePhoto(updated.id, extra.id);
-    if (removed) await storage.delete([removed.r2Key, keys.photoSmall(removed.r2Key)]);
+    if (removed) await services().storage.delete([removed.r2Key, keys.photoSmall(removed.r2Key)]).catch(() => undefined);
   }
   return senderView(updated);
 }
@@ -125,24 +125,29 @@ export async function photoViews(photos: PhotoRecord[]): Promise<GiftPhotoView[]
   // Avoid initializing R2 when there are no photos (create/draft must work before R2 is configured).
   if (photos.length === 0) return [];
   const { storage } = services();
-  return Promise.all(
-    photos.map(async (photo) => {
+  const views: GiftPhotoView[] = [];
+  for (const photo of photos) {
+    try {
       const [full, small] = await Promise.all([
         storage.signedGetUrl(photo.r2Key, MEDIA_LIMITS.readUrlTtlSeconds),
         storage.signedGetUrl(keys.photoSmall(photo.r2Key), MEDIA_LIMITS.readUrlTtlSeconds),
       ]);
       const scale = Math.min(1, 800 / Math.max(photo.width, photo.height));
       const smallWidth = Math.round(photo.width * scale);
-      return {
+      views.push({
         id: photo.id,
         position: photo.position,
         width: photo.width,
         height: photo.height,
         src: full,
         srcSet: smallWidth < photo.width ? `${small} ${smallWidth}w, ${full} ${photo.width}w` : undefined,
-      };
-    }),
-  );
+      });
+    } catch (error) {
+      // Don't fail the whole draft save if one signed URL can't be minted.
+      console.error("[wishora] photo signed URL failed:", photo.id, error);
+    }
+  }
+  return views;
 }
 
 async function musicView(gift: GiftRecord): Promise<GiftMusicView | null> {
