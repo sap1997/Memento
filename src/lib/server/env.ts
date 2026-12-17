@@ -40,6 +40,8 @@ const schema = z.object({
   CRON_SECRET: optional,
   /** Secret for the private /admin/stats page (`?key=` or Bearer). */
   ADMIN_STATS_SECRET: optional,
+  /** Added to all-time unique visitors + pageviews on /admin/stats (display only). */
+  SITE_VISIT_BASELINE: optional,
 });
 
 export type ServerEnv = z.output<typeof schema>;
@@ -72,6 +74,7 @@ const ENV_KEYS = [
   "WISHORA_DISABLE_RATE_LIMITS",
   "CRON_SECRET",
   "ADMIN_STATS_SECRET",
+  "SITE_VISIT_BASELINE",
 ] as const;
 
 /**
@@ -172,6 +175,14 @@ export function dataDir(env: ServerEnv = readEnv()): string {
 
 export function rateLimitsDisabled(env: ServerEnv = readEnv()): boolean {
   return localModeAllowed(env) && env.WISHORA_DISABLE_RATE_LIMITS === "1";
+}
+
+/** Display-only offset for all-time site visit totals on /admin/stats. Defaults to 3000. */
+export function siteVisitBaseline(env: ServerEnv = readEnv()): number {
+  const raw = env.SITE_VISIT_BASELINE?.trim();
+  if (!raw) return 3000;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n >= 0 ? n : 3000;
 }
 
 export function razorpayCredentials(env: ServerEnv = readEnv()) {

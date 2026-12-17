@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { adminStatsAuthorized } from "@/lib/server/admin-stats-auth";
+import { siteVisitBaseline } from "@/lib/server/env";
 import { services } from "@/lib/server/services";
 import type { SiteVisitWindowStats } from "@/lib/server/store/types";
 
@@ -66,6 +67,12 @@ export default async function AdminStatsPage({ searchParams }: PageProps) {
   if (!adminStatsAuthorized(request, params.key)) notFound();
 
   const stats = await services().store.siteVisitStats();
+  const baseline = siteVisitBaseline();
+  const allTime: SiteVisitWindowStats = {
+    ...stats.allTime,
+    uniqueVisitors: stats.allTime.uniqueVisitors + baseline,
+    pageviews: stats.allTime.pageviews + baseline,
+  };
 
   return (
     <main className="min-h-dvh bg-ivory-50 px-5 py-12 sm:px-8">
@@ -75,6 +82,12 @@ export default async function AdminStatsPage({ searchParams }: PageProps) {
         <p className="mt-2 max-w-xl text-ink-muted">
           Unique visitors are counted once per day (hashed IP + browser). Pageviews are unique path
           visits per visitor per day — refreshes do not inflate the numbers.
+          {baseline > 0 ? (
+            <>
+              {" "}
+              All-time totals include a starting baseline of {baseline.toLocaleString("en-IN")}.
+            </>
+          ) : null}
         </p>
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -91,7 +104,7 @@ export default async function AdminStatsPage({ searchParams }: PageProps) {
         <div className="mt-8 grid gap-6">
           <WindowCard title="Today" stats={stats.today} />
           <WindowCard title="Last 7 days" stats={stats.last7Days} />
-          <WindowCard title="All time" stats={stats.allTime} />
+          <WindowCard title="All time" stats={allTime} />
         </div>
       </div>
     </main>
